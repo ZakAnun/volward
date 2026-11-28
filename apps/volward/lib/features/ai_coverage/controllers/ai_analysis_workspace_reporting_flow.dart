@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import '../../../ai/ai_analysis_gateway.dart';
-import '../../../ai/ai_provider.dart';
-import '../../../ai/coverage_job_state.dart';
-import '../../../ai/coverage_ui_helpers.dart';
+import '../../../infrastructure/ai/ai_analysis_gateway.dart';
+import '../ports/ai_provider.dart';
+import '../../../features/ai_coverage/domain/coverage_job_state.dart';
+import '../presentation/coverage_ui_helpers.dart';
 import '../../../analytics/analytics_events.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../ports/workspace_ports.dart';

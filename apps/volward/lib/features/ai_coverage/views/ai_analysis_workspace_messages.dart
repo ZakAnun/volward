@@ -1,4 +1,4 @@
-import '../../../ai/coverage_job_state.dart';
+import '../../../features/ai_coverage/domain/coverage_job_state.dart';
 import '../../../l10n/generated/app_localizations.dart';
 
 /// Localization strings and UI effects the workspace controller needs, owned by

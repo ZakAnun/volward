@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../ai/coverage_analyze_batch.dart';
-import '../ai/coverage_banner_copy.dart';
-import '../ai/coverage_client_logic.dart';
-import '../ai/coverage_job_state.dart';
+import '../features/ai_coverage/application/coverage_analyze_batch.dart';
+import '../features/ai_coverage/presentation/coverage_banner_copy.dart';
+import '../features/ai_coverage/application/coverage_client_logic.dart';
+import '../features/ai_coverage/domain/coverage_job_state.dart';
 import '../features/ai_coverage/domain/coverage_models.dart';
-import '../ai/coverage_pause_messages.dart';
-import '../ai/coverage_ui_helpers.dart';
-import '../ai/coverage_verdict_store.dart';
+import '../features/ai_coverage/presentation/coverage_pause_messages.dart';
+import '../features/ai_coverage/presentation/coverage_ui_helpers.dart';
+import '../infrastructure/ai/coverage_verdict_store.dart';
 import '../l10n/l10n.dart';
 import '../theme/apple_tokens.dart';
 import '../theme/volward_tokens.dart';

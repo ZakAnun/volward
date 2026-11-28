@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'analytics/analytics.dart';
 import 'analytics/analytics_events.dart';
-import 'ai/ai_coverage_coordinator.dart';
+import 'features/ai_coverage/application/ai_coverage_coordinator.dart';
 import 'directory_details_page.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'theme/volward_theme.dart';

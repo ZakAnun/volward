@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../ai/coverage_client_logic.dart';
-import '../../../ai/coverage_job_state.dart';
+import '../application/coverage_client_logic.dart';
+import '../../../features/ai_coverage/domain/coverage_job_state.dart';
 import '../../../widgets/coverage_job_banner.dart';
 import 'ai_analysis_workspace_view_state.dart';
 

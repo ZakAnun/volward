@@ -1,5 +1,5 @@
-import '../../../ai/coverage_job_state.dart';
-import '../../../ai/coverage_verdict_store.dart';
+import '../../../features/ai_coverage/domain/coverage_job_state.dart';
+import '../../../infrastructure/ai/coverage_verdict_store.dart';
 import '../../../widgets/ai_results_hub.dart';
 import '../models/ai_analysis_workspace_display_state.dart';
 

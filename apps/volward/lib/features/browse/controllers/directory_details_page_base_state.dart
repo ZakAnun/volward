@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:volward/ai/ai_analysis_gateway.dart';
-import 'package:volward/ai/ai_coverage_coordinator.dart';
+import 'package:volward/infrastructure/ai/ai_analysis_gateway.dart';
+import 'package:volward/features/ai_coverage/application/ai_coverage_coordinator.dart';
 import 'package:volward/features/browse/controllers/directory_browse_controller.dart';
 import 'package:volward/features/browse/controllers/directory_details_actions.dart';
 import 'package:volward/features/browse/controllers/directory_details_query.dart';

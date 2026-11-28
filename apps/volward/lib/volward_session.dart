@@ -7,13 +7,13 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
-import 'ai/ai_candidates_materialized_cache.dart';
-import 'ai/ai_debug_log.dart';
-import 'ai/ai_provider.dart';
+import 'infrastructure/ai/ai_candidates_materialized_cache.dart';
+import 'infrastructure/ai/ai_debug_log.dart';
+import 'features/ai_coverage/ports/ai_provider.dart';
 import 'features/ai_coverage/domain/coverage_models.dart';
-import 'ai/coverage_snapshot_reader.dart';
-import 'ai/native_coverage_engine.dart';
-import 'ai/native_engine_lifetime.dart';
+import 'features/ai_coverage/ports/coverage_snapshot_reader.dart';
+import 'infrastructure/ai/native_coverage_engine.dart';
+import 'core/session/native_engine_lifetime.dart';
 import 'analytics/analytics.dart';
 import 'analytics/analytics_events.dart';
 import 'bridge/native_bridge.dart';

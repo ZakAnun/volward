@@ -3,7 +3,7 @@ import 'dart:ffi';
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../ai/ai_debug_log.dart';
+import '../ai/ai_debug_log.dart';
 import '../../bridge/bindings/ai.dart';
 import 'ai_bridge_symbols.dart';
 import 'runtime/native_library.dart';

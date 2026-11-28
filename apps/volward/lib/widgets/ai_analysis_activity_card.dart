@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../ai/ai_analysis_activity_model.dart';
+import '../features/ai_coverage/presentation/ai_analysis_activity_model.dart';
 import '../theme/apple_tokens.dart';
 import '../theme/volward_tokens.dart';
 

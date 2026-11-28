@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../ai/coverage_ui_helpers.dart';
+import '../presentation/coverage_ui_helpers.dart';
 import '../../../theme/apple_tokens.dart';
 import 'ai_analysis_coverage_banner_view.dart';
 import 'ai_analysis_precheck_view.dart';

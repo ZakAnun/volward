@@ -64,6 +64,8 @@ run_flutter() {
     test/platform_ai_provider_test.dart
     test/byok_ai_provider_test.dart
     test/ai_settings_store_test.dart
+    test/features/ai_coverage
+    test/ai_coverage
   )
   for test_file in "${tests[@]}"; do
     "${flutter_cmd[@]}" test "$test_file"

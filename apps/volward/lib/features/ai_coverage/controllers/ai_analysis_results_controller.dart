@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../../../ai/ai_provider.dart';
-import '../../../ai/ai_result_groups.dart';
-import '../../../ai/ai_result_overview.dart';
-import '../../../ai/ai_settings_store.dart';
+import '../ports/ai_provider.dart';
+import '../presentation/ai_result_groups.dart';
+import '../presentation/ai_result_overview.dart';
+import '../../../infrastructure/ai/ai_settings_store.dart';
 import '../../../scan_tree.dart';
 import '../ports/workspace_ports.dart';
 import '../views/ai_analysis_workspace_view_state.dart';

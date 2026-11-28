@@ -1,5 +1,5 @@
-import '../../../ai/coverage_job_state.dart';
-import '../../../ai/coverage_pause_messages.dart';
+import '../../../features/ai_coverage/domain/coverage_job_state.dart';
+import '../presentation/coverage_pause_messages.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../l10n/generated/app_localizations_en.dart';
 import 'ai_analysis_workspace_messages.dart';

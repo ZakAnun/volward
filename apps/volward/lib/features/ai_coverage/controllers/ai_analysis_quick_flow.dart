@@ -4,12 +4,12 @@ import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 
-import '../../../ai/ai_debug_log.dart';
-import '../../../ai/ai_provider.dart';
-import '../../../ai/ai_settings_store.dart';
+import '../../../infrastructure/ai/ai_debug_log.dart';
+import '../ports/ai_provider.dart';
+import '../../../infrastructure/ai/ai_settings_store.dart';
 import '../../../analytics/analytics_events.dart';
-import '../../../ai/byok_ai_provider.dart';
-import '../../../ai/platform_ai_provider.dart';
+import '../../../infrastructure/ai/byok_ai_provider.dart';
+import '../../../infrastructure/ai/platform_ai_provider.dart';
 import '../../../snapshot_cache.dart';
 import '../models/ai_analysis_workspace_display_state.dart';
 import '../ports/workspace_ports.dart';

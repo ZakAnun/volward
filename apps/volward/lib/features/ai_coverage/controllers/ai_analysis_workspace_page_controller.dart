@@ -3,16 +3,16 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 
-import '../../../ai/ai_analysis_gateway.dart';
-import '../../../ai/ai_coverage_coordinator.dart';
-import '../../../ai/ai_provider.dart';
-import '../../../ai/ai_result_groups.dart';
-import '../../../ai/ai_result_overview.dart';
-import '../../../ai/ai_settings_store.dart';
-import '../../../ai/coverage_client_logic.dart';
-import '../../../ai/coverage_job_state.dart';
-import '../../../ai/coverage_ui_helpers.dart';
-import '../../../ai/coverage_verdict_store.dart';
+import '../../../infrastructure/ai/ai_analysis_gateway.dart';
+import '../application/ai_coverage_coordinator.dart';
+import '../ports/ai_provider.dart';
+import '../presentation/ai_result_groups.dart';
+import '../presentation/ai_result_overview.dart';
+import '../../../infrastructure/ai/ai_settings_store.dart';
+import '../application/coverage_client_logic.dart';
+import '../../../features/ai_coverage/domain/coverage_job_state.dart';
+import '../presentation/coverage_ui_helpers.dart';
+import '../../../infrastructure/ai/coverage_verdict_store.dart';
 import '../../../widgets/ai_results_hub.dart';
 import '../ai_analysis_workspace_config.dart';
 import 'ai_analysis_workspace_controller.dart';

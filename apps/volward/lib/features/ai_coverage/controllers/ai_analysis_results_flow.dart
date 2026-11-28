@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import '../../../ai/ai_conclusion_narrative_cache.dart';
-import '../../../ai/ai_conclusion_synthesis.dart';
-import '../../../ai/ai_provider.dart';
-import '../../../ai/ai_result_overview.dart';
-import '../../../ai/ai_settings_store.dart';
+import '../../../infrastructure/ai/ai_conclusion_narrative_cache.dart';
+import '../application/ai_conclusion_synthesis.dart';
+import '../ports/ai_provider.dart';
+import '../presentation/ai_result_overview.dart';
+import '../../../infrastructure/ai/ai_settings_store.dart';
 import '../../../analytics/analytics_events.dart';
 import '../../../snapshot_cache.dart';
 import '../models/ai_analysis_workspace_display_state.dart';

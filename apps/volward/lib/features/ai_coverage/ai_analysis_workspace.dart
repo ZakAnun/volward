@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../ai/ai_analysis_gateway.dart';
-import '../../ai/ai_coverage_coordinator.dart';
-import '../../ai/coverage_job_state.dart';
-import '../../ai/coverage_pause_messages.dart';
-import '../../ai/coverage_client_logic.dart';
+import '../../infrastructure/ai/ai_analysis_gateway.dart';
+import 'application/ai_coverage_coordinator.dart';
+import '../../features/ai_coverage/domain/coverage_job_state.dart';
+import 'presentation/coverage_pause_messages.dart';
+import 'application/coverage_client_logic.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../widgets/apple_widgets.dart';

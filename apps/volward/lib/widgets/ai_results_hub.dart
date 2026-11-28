@@ -1,4 +1,4 @@
-import '../ai/coverage_ui_helpers.dart';
+import '../features/ai_coverage/presentation/coverage_ui_helpers.dart';
 
 /// Results-first AI cleanup overview: mode resolution and display caps.
 enum ResultsHubMode { awaitingAnalysis, analyzing, partial, ready }
