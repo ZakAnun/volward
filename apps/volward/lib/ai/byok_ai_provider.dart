@@ -7,8 +7,8 @@ import 'ai_completion_text.dart';
 import 'ai_conclusion_synthesis.dart';
 import 'ai_contract_api.dart';
 import 'ai_provider.dart';
-import 'cancel_token.dart';
-import 'coverage_models.dart';
+import '../features/ai_coverage/domain/cancel_token.dart';
+import '../features/ai_coverage/domain/coverage_models.dart';
 import 'session_ai_contract.dart';
 
 const _kRequestTimeout = Duration(seconds: 90);

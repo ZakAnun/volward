@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
-import 'ai_provider.dart';
+import '../features/ai_coverage/domain/ai_values.dart';
 import 'ai_result_overview.dart';
 
 const int aiConclusionSynthesisSchemaVersion = 2;

@@ -9,7 +9,7 @@ import 'package:flutter/foundation.dart';
 import '../bridge/native_bridge.dart';
 import 'ai_debug_log.dart';
 import 'coverage_engine.dart';
-import 'coverage_models.dart';
+import '../features/ai_coverage/domain/coverage_models.dart';
 import 'coverage_native_responses.dart';
 import 'coverage_verdict_store.dart';
 import '../core/session/native_engine_lifetime.dart';

@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'coverage_models.dart';
+import '../features/ai_coverage/domain/coverage_models.dart';
 import 'coverage_verdict_store.dart';
 
 class CoverageEngineException implements Exception {

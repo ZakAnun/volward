@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'ai_coverage_job_controller.dart';
 import 'coverage_job_state.dart';
 import 'coverage_job_worker.dart';
-import 'coverage_models.dart';
+import '../features/ai_coverage/domain/coverage_models.dart';
 
 /// Runs [CoverageJobController] on a background isolate so native FFI does not
 /// block the UI thread (macOS wait cursor).

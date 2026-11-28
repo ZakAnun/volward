@@ -148,6 +148,11 @@ const text = 'VolwardNativeBridge.instance';''')
         self.assertEqual(graph.errors, [])
         self.assertTrue(any('feature file must not be a part' in e for e in architecture(graph)))
 
+    def test_ai_domain_cannot_import_legacy_infrastructure_or_widgets(self):
+        self.file('features/ai_coverage/domain/state.dart', "import '../../../ai/service.dart';")
+        self.file('ai/service.dart')
+        self.assertTrue(any('AI domain' in e for e in architecture(DartGraph(self.root))))
+
     def test_malformed_cycle_baseline_is_rejected(self):
         path = self.root / 'cycles.json'
         for value in [None, [1], [[]], [['a', 'a']], [['a'], ['a']]]:

@@ -1,35 +1,21 @@
+import '../features/ai_coverage/domain/coverage_batch.dart';
+export '../features/ai_coverage/domain/coverage_batch.dart';
+
 import 'dart:async';
 import 'dart:math' show min;
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
-import 'cancel_token.dart';
+import '../features/ai_coverage/domain/cancel_token.dart';
 import 'coverage_analyze_batch.dart';
-import 'coverage_analyze_tree_batch.dart';
 import 'coverage_reconciliation.dart';
 import 'coverage_client_logic.dart';
 import 'coverage_engine.dart';
 import 'coverage_native_responses.dart';
 import 'coverage_job_state.dart';
-import 'coverage_models.dart';
+import '../features/ai_coverage/domain/coverage_models.dart';
 import 'coverage_verdict_store.dart';
-
-class BatchUsage {
-  const BatchUsage({required this.tokens, required this.credits});
-
-  final int tokens;
-  final int credits;
-}
-
-class BatchOutcome {
-  const BatchOutcome({required this.usage, required this.verdicts});
-
-  final BatchUsage usage;
-  final List<CoverageVerdict> verdicts;
-}
-
-typedef AnalyzeBatch = Future<BatchOutcome> Function(List<CoverageRow> rows);
 
 typedef FetchLocalVerdictPage =
     Future<({List<CoverageVerdict> verdicts, int? nextCursor})> Function(

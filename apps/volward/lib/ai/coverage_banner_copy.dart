@@ -1,7 +1,7 @@
 import '../l10n/generated/app_localizations.dart';
 import 'coverage_client_logic.dart';
 import 'coverage_job_state.dart';
-import 'coverage_models.dart';
+import '../features/ai_coverage/domain/coverage_models.dart';
 
 class CoverageBannerCopy {
   const CoverageBannerCopy({

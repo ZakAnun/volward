@@ -7,7 +7,7 @@ import '../../../ai/ai_provider.dart';
 import '../../../ai/ai_result_overview.dart';
 import '../../../ai/ai_settings_store.dart';
 import '../../../ai/coverage_job_state.dart';
-import '../../../ai/coverage_models.dart';
+import '../domain/coverage_models.dart';
 import '../../../ai/coverage_pause_messages.dart';
 import '../../../ai/coverage_verdict_store.dart';
 import '../models/ai_analysis_workspace_display_state.dart';

@@ -1,4 +1,4 @@
-import 'ai_provider.dart';
+import '../features/ai_coverage/domain/ai_values.dart';
 import 'ai_result_groups.dart';
 import '../scan_tree.dart';
 

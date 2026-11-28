@@ -1,6 +1,6 @@
 import 'dart:collection';
 import '../scan_tree.dart';
-import 'ai_provider.dart';
+import '../features/ai_coverage/domain/ai_values.dart';
 
 class AiResultGroup {
   const AiResultGroup._({

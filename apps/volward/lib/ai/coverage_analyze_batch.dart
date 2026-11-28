@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
 
 import 'ai_settings_store.dart';
-import 'ai_coverage_job_controller.dart';
+import '../features/ai_coverage/domain/coverage_batch.dart';
 import 'ai_provider.dart';
 import 'byok_ai_provider.dart';
-import 'cancel_token.dart';
-import 'coverage_models.dart';
+import '../features/ai_coverage/domain/cancel_token.dart';
+import '../features/ai_coverage/domain/coverage_models.dart';
 import 'coverage_verdict_store.dart';
 
 /// Marks verdicts synthesized when the API omitted a path from its response.

@@ -10,7 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'ai/ai_candidates_materialized_cache.dart';
 import 'ai/ai_debug_log.dart';
 import 'ai/ai_provider.dart';
-import 'ai/coverage_models.dart';
+import 'features/ai_coverage/domain/coverage_models.dart';
 import 'ai/coverage_snapshot_reader.dart';
 import 'ai/native_coverage_engine.dart';
 import 'ai/native_engine_lifetime.dart';

@@ -2,7 +2,7 @@ import '../volward_session.dart';
 import 'ai_contract_api.dart';
 import 'ai_conclusion_synthesis_body.dart';
 import 'ai_provider.dart';
-import 'coverage_models.dart';
+import '../features/ai_coverage/domain/coverage_models.dart';
 
 /// FFI-backed contract. Throws `ai_contract_unavailable` if symbols are missing.
 class SessionAiContract implements AiContract {

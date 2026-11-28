@@ -1,15 +1,11 @@
+import '../features/ai_coverage/domain/coverage_client_version.dart';
+export '../features/ai_coverage/domain/coverage_client_version.dart';
+
 import 'dart:math';
 
 import 'ai_settings_store.dart';
 import 'coverage_job_state.dart';
-import 'coverage_models.dart';
-
-/// Bumped when client-side batch mapping / pause-resume semantics change.
-///
-/// v1 (implicit): missing path in API response could hard-fail the batch.
-/// v2: synthesize `review_needed` for missing paths; persist failed-batch context.
-/// v3: tree-plan BFS queue cursors and local resolution progress in job state.
-const kCoverageClientLogicVersion = 3;
+import '../features/ai_coverage/domain/coverage_models.dart';
 
 bool coverageJobIsActive(CoverageJobState state) =>
     state.status == CoverageJobStatus.running ||

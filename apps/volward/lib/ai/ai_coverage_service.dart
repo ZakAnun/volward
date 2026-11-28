@@ -6,7 +6,7 @@ import '../snapshot_cache.dart';
 import 'ai_coverage_job_controller.dart';
 import 'ai_provider.dart';
 import 'byok_ai_provider.dart';
-import 'cancel_token.dart';
+import '../features/ai_coverage/domain/cancel_token.dart';
 import 'coverage_analyze_batch.dart';
 import 'coverage_analyze_tree_batch.dart';
 import 'coverage_engine.dart';

@@ -4,7 +4,7 @@ import '../ai/coverage_analyze_batch.dart';
 import '../ai/coverage_banner_copy.dart';
 import '../ai/coverage_client_logic.dart';
 import '../ai/coverage_job_state.dart';
-import '../ai/coverage_models.dart';
+import '../features/ai_coverage/domain/coverage_models.dart';
 import '../ai/coverage_pause_messages.dart';
 import '../ai/coverage_ui_helpers.dart';
 import '../ai/coverage_verdict_store.dart';

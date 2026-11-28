@@ -1,6 +1,6 @@
 import 'ai_provider.dart';
 import 'coverage_job_state.dart';
-import 'coverage_models.dart';
+import '../features/ai_coverage/domain/coverage_models.dart';
 import 'coverage_verdict_store.dart';
 
 /// The lifecycle of provider-backed classification for one scan snapshot.

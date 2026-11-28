@@ -54,6 +54,8 @@ def architecture(graph):
                     errors.append(f'{source} -> {target} exposes {exposed}: UI must not access native implementations')
                 if source.startswith('shared/') and (exposed.startswith(('features/', 'ai/')) or exposed in {'volward_session.dart', 'snapshot_catalog.dart', 'directory_details_page.dart', 'main.dart'}):
                     errors.append(f'{source} -> {target}: shared code must not access application implementations')
+                if source.startswith('features/ai_coverage/domain/') and (exposed.startswith(('ai/', 'infrastructure/', 'widgets/', 'bridge/')) or exposed == 'volward_session.dart'):
+                    errors.append(f'{source} -> {target}: AI domain must not access legacy, UI or infrastructure implementations')
                 if source.startswith('core/') and exposed.startswith('infrastructure/'):
                     errors.append(f'{source} -> {target}: core must not access infrastructure implementations')
         if source.startswith(('features/', 'widgets/', 'shared/')):

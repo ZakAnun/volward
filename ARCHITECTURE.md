@@ -80,17 +80,14 @@ There are 10 internal edges and no Cargo cycle. Server code must not depend on d
 
 ## Residual couplings and limits
 
-On 2026-11-28, the dependency checker passed for **248 Dart libraries and five accepted SCCs**; the Cargo checker passed for **10 workspace edges**. Architecture rules and all three checker fixture suites also passed. These checks do not establish runtime equivalence, ABI compatibility or platform acceptance.
+On 2026-11-28, after extracting stable AI values, verdicts, batch outcomes and client version contracts into `features/ai_coverage/domain/`, the dependency checker reports **254 Dart libraries and two accepted SCCs**; Cargo retains **10 workspace edges**. The three former AI/Coverage cycles were removed by separating value definitions from provider, controller and policy responsibilities. Old declaring libraries re-export the same types.
 
-The five accepted SCCs are:
+The two remaining SCCs are:
 
-1. `ai/ai_conclusion_synthesis.dart`, `ai/ai_provider.dart`, `ai/ai_result_groups.dart`, `ai/ai_result_overview.dart`.
-2. `ai/ai_coverage_job_controller.dart`, `ai/coverage_analyze_batch.dart`, `ai/coverage_analyze_tree_batch.dart`.
-3. `ai/coverage_client_logic.dart`, `ai/coverage_job_state.dart`.
-4. `analytics/analytics.dart`, `analytics/aptabase_analytics.dart`, `analytics/noop_analytics.dart`.
-5. Generated `l10n/generated/app_localizations.dart`, `app_localizations_en.dart`, `app_localizations_zh.dart`.
+1. `analytics/analytics.dart`, `analytics/aptabase_analytics.dart`, `analytics/noop_analytics.dart`.
+2. Generated `l10n/generated/app_localizations.dart`, `app_localizations_en.dart`, `app_localizations_zh.dart`.
 
-The old catalog/Session SCC is absent. R2 targets the three AI/Coverage cycles through responsibility separation; justified retention needs explicit review. Analytics is evaluated separately; generated localization follows its generator. No new or expanded unreviewed cycle is permitted. The cycle-edge baseline detects added edges even when SCC membership is unchanged.
+The catalog/Session SCC remains absent. Analytics is evaluated separately; generated localization follows its generator. No new or expanded unreviewed cycle is permitted. The cycle-edge baseline detects added edges even when SCC membership is unchanged. Removing these cycles does not complete the AI responsibility migration: legacy coordinator, providers and stores still need canonical entries and injection boundaries.
 
 Default composition still uses `AiCoverageCoordinator.instance`; supplied Sessions can have dedicated coordinators. Engine/snapshot identity, retirement draining and stale-result guards remain important compatibility behavior. AI contracts, providers and storage still share the legacy `ai/` bucket. Settings stores still have separate read/modify/write operations on a shared file. These are remaining couplings, not completed migrations.
 

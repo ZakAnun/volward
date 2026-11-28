@@ -20,7 +20,7 @@ import 'coverage_desktop_notify.dart';
 import 'coverage_client_logic.dart';
 import 'coverage_job_state.dart';
 import 'coverage_lifecycle.dart';
-import 'coverage_models.dart';
+import '../features/ai_coverage/domain/coverage_models.dart';
 import 'coverage_notification_text.dart';
 import 'native_coverage_engine.dart';
 import 'session_ai_contract.dart';

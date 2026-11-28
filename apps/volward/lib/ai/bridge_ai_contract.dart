@@ -4,7 +4,7 @@ import '../bridge/native_bridge.dart';
 import 'ai_conclusion_synthesis_body.dart';
 import 'ai_contract_api.dart';
 import 'ai_provider.dart';
-import 'coverage_models.dart';
+import '../features/ai_coverage/domain/coverage_models.dart';
 
 /// FFI-backed contract for background isolates (without a UI session).
 class BridgeAiContract implements AiContract {

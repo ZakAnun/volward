@@ -1,5 +1,5 @@
 import 'ai_provider.dart';
-import 'coverage_models.dart';
+import '../features/ai_coverage/domain/coverage_models.dart';
 
 /// Shared DeepSeek analyze contract (request/parse/batch/endpoint).
 ///

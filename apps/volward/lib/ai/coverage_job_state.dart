@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'coverage_client_logic.dart';
-import 'coverage_models.dart';
+import '../features/ai_coverage/domain/coverage_client_version.dart';
+import '../features/ai_coverage/domain/coverage_models.dart';
 
 enum CoverageJobStatus { idle, running, paused, completed, cancelled }
 

@@ -4,8 +4,8 @@ import 'package:http/http.dart' as http;
 
 import 'ai_conclusion_synthesis.dart';
 import 'ai_provider.dart';
-import 'cancel_token.dart';
-import 'coverage_models.dart';
+import '../features/ai_coverage/domain/cancel_token.dart';
+import '../features/ai_coverage/domain/coverage_models.dart';
 import 'platform_auth_store.dart';
 
 const _kPlatformTimeout = Duration(seconds: 300);
