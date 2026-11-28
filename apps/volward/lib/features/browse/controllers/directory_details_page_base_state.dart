@@ -1,3 +1,6 @@
+import 'browse_update_policy.dart';
+import 'browse_startup_controller.dart';
+import 'session_subscription.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -8,7 +11,6 @@ import 'package:volward/features/browse/controllers/directory_browse_controller.
 import 'package:volward/features/browse/controllers/directory_details_actions.dart';
 import 'package:volward/features/browse/controllers/directory_details_query.dart';
 import 'package:volward/features/browse/controllers/scan_presentation_controller.dart';
-import 'package:volward/features/browse/directory_browse_session.dart';
 import 'package:volward/features/browse/scan_sort_mode.dart';
 import 'package:volward/features/browse/widgets/browse_body.dart';
 import 'package:volward/features/browse/widgets/directory_browse_results.dart';
@@ -39,37 +41,7 @@ import 'directory_details_ports.dart';
 
 export 'directory_details_helpers.dart';
 
-@visibleForTesting
-enum SessionUiFlush { none, homeSummary, browseResults, page }
-
-@visibleForTesting
-SessionUiFlush sessionUiFlushFor({
-  required bool snapshotIdChanged,
-  required bool catalogChanged,
-  required bool targetPreviewChanged,
-  required bool deletingChanged,
-  required bool refreshingChanged,
-  required bool postDeleteRefreshChanged,
-  required bool scanStarted,
-  required bool scanStopped,
-  bool browseResultsLayoutChanged = false,
-}) {
-  if (scanStarted ||
-      scanStopped ||
-      targetPreviewChanged ||
-      deletingChanged ||
-      refreshingChanged ||
-      postDeleteRefreshChanged) {
-    return SessionUiFlush.page;
-  }
-  if (snapshotIdChanged || catalogChanged) {
-    if (browseResultsLayoutChanged) {
-      return SessionUiFlush.page;
-    }
-    return SessionUiFlush.browseResults;
-  }
-  return SessionUiFlush.none;
-}
+export 'browse_update_policy.dart';
 
 enum _HomeContentMode { home, browse }
 
@@ -107,7 +79,11 @@ abstract class DirectoryDetailsPageBaseState<T extends StatefulWidget>
   final GlobalKey _storageHomeKey = GlobalKey(
     debugLabel: 'storage-steward-home',
   );
-  Completer<bool> _startupRootGate = Completer<bool>();
+  late final BrowseStartupController _startup = BrowseStartupController(
+    isMounted: () => mounted,
+  );
+  Completer<bool> get _startupRootGate => _startup.rootGate;
+  set _startupRootGate(Completer<bool> value) => _startup.rootGate = value;
   StorageOverviewData _storageOverview = const StorageOverviewData.loading();
   String? _homeTargetPath;
   List<StorageLocationInfo> _recentCustomLocations = const [];
@@ -116,13 +92,17 @@ abstract class DirectoryDetailsPageBaseState<T extends StatefulWidget>
   bool _targetPreparationPending = false;
   int _scanStartGeneration = 0;
 
-  late VolwardSession _subscribedSession;
+  late final SessionSubscription<VolwardSession> _subscription =
+      SessionSubscription(
+        add: (source, listener) => source.addListener(listener),
+        remove: (source, listener) => source.removeListener(listener),
+        listener: _onSessionChanged,
+      );
+  VolwardSession get _subscribedSession => _subscription.current;
   late ProductionAiAnalysisGateway _sessionAiGateway;
   AiCoverageCoordinator? _coverageCoordinator;
   bool _ownsCoverageCoordinator = false;
-  int _sessionGeneration = 0;
-  VolwardSession? _startupPendingSession;
-  int? _startupPendingGeneration;
+  int get _sessionGeneration => _startup.generation;
   int? _prefetchScheduledGeneration;
   String? _lastObservedSessionError;
 
@@ -132,8 +112,11 @@ abstract class DirectoryDetailsPageBaseState<T extends StatefulWidget>
   bool _lastPostDeleteRefreshPending = false;
   bool _prevScanning = false;
   bool _lastHasResults = false;
-  String? _lastRefreshedSnapshotId;
-  int _lastRefreshedCatalogVersion = -1;
+  final BrowseDataRevision _dataRevision = BrowseDataRevision();
+  set _lastRefreshedSnapshotId(String? value) =>
+      _dataRevision.snapshotId = value;
+  set _lastRefreshedCatalogVersion(int value) =>
+      _dataRevision.catalogVersion = value;
 
   late final DirectoryQueryController _query = DirectoryQueryController(
     session: pageSession,
@@ -197,13 +180,13 @@ abstract class DirectoryDetailsPageBaseState<T extends StatefulWidget>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _subscribedSession = pageSession;
+    _subscription.replace(pageSession);
     _sessionAiGateway = ProductionAiAnalysisGateway(
       session: _subscribedSession,
     );
     _bindCoverageCoordinator();
     _bindScanPresentationController();
-    _subscribedSession.addListener(_onSessionChanged);
+    _subscription.listen();
     _lastPostDeleteRefreshPending = pageSession.postDeleteRefreshPending;
     _lastObservedSessionError = pageSession.lastError;
     _scheduleSessionStartup(_subscribedSession);
@@ -275,141 +258,50 @@ abstract class DirectoryDetailsPageBaseState<T extends StatefulWidget>
   }
 
   void _scheduleSessionStartup(VolwardSession session) {
-    final generation = ++_sessionGeneration;
-    final gate = _startupRootGate;
-    _startupPendingSession = session;
-    _startupPendingGeneration = generation;
+    final generation = _startup.bind(session);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      unawaited(_runSessionStartup(session, generation, gate));
-    });
-  }
-
-  Future<void> _runSessionStartup(
-    VolwardSession session,
-    int generation,
-    Completer<bool> gate,
-  ) async {
-    var restoreStarted = false;
-    try {
-      // Preview-first startup: lightweight session state + a validated launch
-      // root render immediately, without waiting for the full snapshot/index
-      // restore to complete (that restore continues in the background).
-      final ScanLifecycle scan = session;
-      final DirectoryBrowseSession browse = session;
-      await scan.loadSessionStateIfNeeded();
-      if (!_isCurrentSession(session, generation)) return;
-      final launchRoot = await scan.resolveStartupRoot();
-      if (!_isCurrentSession(session, generation)) return;
-
-      setState(() {
-        _hasValidRoot = launchRoot.isNotEmpty;
-        _homeTargetPath = launchRoot;
-      });
       unawaited(
-        _loadStorageOverview(
-          launchRoot,
-          expectedSession: session,
-          expectedSessionGeneration: generation,
+        _startup.run(
+          owner: session,
+          generation: generation,
+          scan: session,
+          refreshTargetPath: () => session.refreshTargetPath,
+          ready: () => session.ready,
+          currentRoot: () => _homeTargetPath ?? '',
+          onRoot: (root) {
+            setState(() {
+              _hasValidRoot = root.isNotEmpty;
+              _homeTargetPath = root;
+            });
+            unawaited(
+              _loadStorageOverview(
+                root,
+                expectedSession: session,
+                expectedSessionGeneration: generation,
+              ),
+            );
+          },
+          onAutoScan: () => _autoStartScan(session, generation),
+          onPrefetch: () => _scheduleUpdaterPrefetch(session, generation),
+          onRestored: () => setState(() {
+            _query.invalidateSnapshotCachesForSessionUpdate();
+            _lastRefreshedSnapshotId = session.lastSnapshot?.snapshotId;
+            _lastRefreshedCatalogVersion = session.catalogVersion;
+            _actions.syncRecentCustomLocations();
+            _lastHasResults = _query.hasResults;
+          }),
+          onFinished: () => setState(() {}),
+          onError: (error, stack, phase) =>
+              debugPrint('HomePage $phase failed: $error\n$stack'),
         ),
       );
-      if (identical(gate, _startupRootGate) && !gate.isCompleted) {
-        gate.complete(true);
-      }
-
-      if (launchRoot.isNotEmpty) {
-        if (browse.refreshTargetPath != launchRoot) {
-          scan.setScanRoots([launchRoot]);
-        }
-        final previewGeneration = scan.rootSwitchGeneration;
-        await scan.previewTarget(expectedGeneration: previewGeneration);
-        if (!_isCurrentSession(session, generation)) return;
-        restoreStarted = true;
-        unawaited(_restoreCachedSnapshotInBackground(session, generation));
-      }
-    } catch (error, stackTrace) {
-      if (_isCurrentSession(session, generation)) {
-        debugPrint('HomePage startup failed: $error\n$stackTrace');
-      }
-    } finally {
-      _finishSessionStartup(
-        session,
-        generation,
-        gate,
-        restoreStarted: restoreStarted,
-      );
-    }
-  }
-
-  bool _isCurrentSession(VolwardSession session, int generation) {
-    return mounted &&
-        identical(_subscribedSession, session) &&
-        generation == _sessionGeneration;
-  }
-
-  bool _isStartupPendingFor(VolwardSession session) {
-    return identical(_startupPendingSession, session) &&
-        _startupPendingGeneration == _sessionGeneration;
-  }
-
-  void _finishSessionStartup(
-    VolwardSession session,
-    int generation,
-    Completer<bool> gate, {
-    required bool restoreStarted,
-  }) {
-    if (!_isCurrentSession(session, generation)) return;
-    if (identical(gate, _startupRootGate) && !gate.isCompleted) {
-      gate.complete(true);
-    }
-    if (!identical(_startupPendingSession, session) ||
-        _startupPendingGeneration != generation) {
-      return;
-    }
-    _startupPendingSession = null;
-    _startupPendingGeneration = null;
-    setState(() {});
-    if (!restoreStarted) {
-      _scheduleUpdaterPrefetch(session, generation);
-    }
-  }
-
-  Future<void> _restoreCachedSnapshotInBackground(
-    VolwardSession session,
-    int generation,
-  ) async {
-    final ScanLifecycle scan = session;
-    final DirectoryBrowseSession browse = session;
-    try {
-      await scan.restoreCachedSnapshotIfNeeded();
-    } catch (error, stackTrace) {
-      if (_isCurrentSession(session, generation)) {
-        debugPrint(
-          'HomePage cached snapshot restore failed: $error\n$stackTrace',
-        );
-        _scheduleUpdaterPrefetch(session, generation);
-      }
-      return;
-    }
-    if (!_isCurrentSession(session, generation)) return;
-    final shouldAutoScan =
-        session.ready &&
-        !scan.scanning &&
-        scan.hasSnapshotFileApi &&
-        (_homeTargetPath ?? '').isNotEmpty &&
-        !scan.hasAuthoritativeSnapshotForCurrentRoot;
-    if (shouldAutoScan) {
-      unawaited(_autoStartScan(session, generation));
-    }
-    _scheduleUpdaterPrefetch(session, generation);
-    if (!mounted) return;
-    setState(() {
-      _query.invalidateSnapshotCachesForSessionUpdate();
-      _lastRefreshedSnapshotId = session.lastSnapshot?.snapshotId;
-      _lastRefreshedCatalogVersion = browse.catalogVersion;
-      _actions.syncRecentCustomLocations();
-      _lastHasResults = _query.hasResults;
     });
   }
+
+  bool _isCurrentSession(VolwardSession session, int generation) =>
+      _startup.isCurrent(session, generation);
+  bool _isStartupPendingFor(VolwardSession session) =>
+      _startup.isPending(session);
 
   void _scheduleUpdaterPrefetch(VolwardSession session, int generation) {
     if (!_isCurrentSession(session, generation)) return;
@@ -452,8 +344,7 @@ abstract class DirectoryDetailsPageBaseState<T extends StatefulWidget>
       pageStorageOverviewProvider,
     );
     if (sessionChanged) {
-      _subscribedSession.removeListener(_onSessionChanged);
-      _subscribedSession = pageSession;
+      _subscription.replace(pageSession);
       _query.rebind(session: pageSession, browse: pageSession);
       _actions.rebind(
         session: pageSession,
@@ -465,7 +356,7 @@ abstract class DirectoryDetailsPageBaseState<T extends StatefulWidget>
       _sessionAiGateway = ProductionAiAnalysisGateway(
         session: _subscribedSession,
       );
-      _subscribedSession.addListener(_onSessionChanged);
+      _subscription.listen();
     }
     if (sessionChanged ||
         !identical(coverageCoordinatorOf(oldWidget), pageCoverageCoordinator)) {
@@ -482,7 +373,7 @@ abstract class DirectoryDetailsPageBaseState<T extends StatefulWidget>
     if (!sessionChanged && !providerChanged) return;
 
     if (sessionChanged) {
-      _sessionGeneration++;
+      _startup.invalidate();
       _scanStartGeneration++;
       _scanStartPending = false;
       _targetPreparationPending = false;
@@ -525,17 +416,16 @@ abstract class DirectoryDetailsPageBaseState<T extends StatefulWidget>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _sessionGeneration++;
+    _startup.invalidate();
     _overviewLoadGeneration++;
     _scanStartGeneration++;
     _scanStartPending = false;
     _targetPreparationPending = false;
-    _startupPendingSession = null;
-    _startupPendingGeneration = null;
+    _startup.dispose();
     if (!_startupRootGate.isCompleted) {
       _startupRootGate.complete(false);
     }
-    _subscribedSession.removeListener(_onSessionChanged);
+    _subscription.dispose();
     _scanPresentationController.unbindSource();
     if (_ownsCoverageCoordinator) _coverageCoordinator!.detach();
     _directoryBrowseController.dispose();
@@ -717,14 +607,14 @@ abstract class DirectoryDetailsPageBaseState<T extends StatefulWidget>
       // column, so preview spinners clear as soon as the background walk
       // rediscovers each directory. Also rebuild browse/home listenables when
       // the catalog version advances without a snapshotId change.
-      final snapId = pageSession.lastSnapshot?.snapshotId;
-      final catalogVer = pageSession.catalogVersion;
-      final snapChanged = snapId != null && snapId != _lastRefreshedSnapshotId;
-      final catalogChanged = catalogVer != _lastRefreshedCatalogVersion;
-      final dataChanged = snapChanged || catalogChanged || targetPreviewChanged;
-      if (dataChanged) {
-        if (snapChanged) _lastRefreshedSnapshotId = snapId;
-        _lastRefreshedCatalogVersion = catalogVer;
+      final revision = _dataRevision.observe(
+        snapshotId: pageSession.lastSnapshot?.snapshotId,
+        catalogVersion: pageSession.catalogVersion,
+        targetPreviewChanged: targetPreviewChanged,
+      );
+      final snapChanged = revision.snapshotChanged;
+      final catalogChanged = revision.catalogChanged;
+      if (revision.dataChanged) {
         _query.invalidateSnapshotCachesForSessionUpdate();
         final tree = _query.resolveResultTree();
         if (_directoryBrowseController.columnChain.isNotEmpty && tree != null) {

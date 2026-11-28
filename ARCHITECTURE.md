@@ -9,7 +9,7 @@ Paths in this table are relative to `apps/volward/lib/`. Feature forwarding entr
 | Capability / canonical entry | Dependencies and mutable-state owner | Compatibility / remaining work |
 |---|---|---|
 | Composition: `main.dart`, `directory_details_page.dart` | Assembles Session and capability ports; Flutter State connects lifecycle and rendering | `home_page.dart` forwards to DirectoryDetailsPage |
-| Browse UI: `features/browse/controllers/{directory_browse_controller,scan_presentation_controller,directory_details_page_base_state}.dart` | Browse controller owns selection, column navigation and visible query caches; presentation controller handles scan display; base State still orchestrates startup and subscriptions | Base State remains substantial; further behavior extraction is R4 |
+| Browse UI: `features/browse/controllers/{directory_browse_controller,scan_presentation_controller,directory_details_page_base_state}.dart` | Browse controller owns selection, column navigation and visible query caches; presentation controller handles scan display; base State still orchestrates startup and subscriptions | Startup sequencing/generations/gate live in `features/browse/controllers/browse_startup_controller.dart`; `session_subscription.dart` owns listener retirement; `browse_update_policy.dart` owns revision/flush decisions. Base State retains Flutter rendering/composition and navigation. |
 | Catalog: `core/catalog/{catalog_reader,directory_browse_session,snapshot_catalog}.dart`, `core/session/catalog_session.dart` | CatalogSession owns current directory, snapshot version, invalidated prefixes, overlays and refresh queues/errors; host supplies scan/index access; SnapshotCatalog owns query lookup cache | `features/browse/` entries forward to core; root `snapshot_catalog.dart` is a live-reader compatibility adapter |
 | Scan: `core/session/scan_session.dart`, `core/contracts/{scan_contracts,scan_session_host}.dart` | ScanSession owns roots, scan/restore generations, snapshot/progress, worker subscriptions and timers; depends on host ports and injected persistence/decoder | `features/scan/` retains contract/type forwarding entries; no Session parts |
 | Deletion: `core/session/deletion_session.dart`, `core/contracts/deletion_actions.dart`, `core/deletion/delete_overlay.dart` | DeletionSession owns active operation, report and owner generation; CatalogSession owns overlay/refresh state; pure overlay helper is stateless | `features/deletion/` forwards compatible declarations |
@@ -80,7 +80,7 @@ There are 10 internal edges and no Cargo cycle. Server code must not depend on d
 
 ## Residual couplings and limits
 
-On 2026-11-28, after extracting stable AI values, verdicts, batch outcomes and client version contracts into `features/ai_coverage/domain/`, the dependency checker reports **306 Dart libraries and two accepted SCCs**; Cargo retains **10 workspace edges**. The three former AI/Coverage cycles were removed by separating value definitions from provider, controller and policy responsibilities. Old declaring libraries re-export the same types.
+On 2026-11-28, after extracting stable AI values, verdicts, batch outcomes and client version contracts into `features/ai_coverage/domain/`, the dependency checker reports **310 Dart libraries and two accepted SCCs**; Cargo retains **10 workspace edges**. The three former AI/Coverage cycles were removed by separating value definitions from provider, controller and policy responsibilities. Old declaring libraries re-export the same types.
 
 The two remaining SCCs are:
 
