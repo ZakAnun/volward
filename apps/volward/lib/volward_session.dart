@@ -1,3 +1,4 @@
+import 'core/session/candidate_materializer.dart';
 // ignore_for_file: invalid_use_of_visible_for_testing_member
 
 import 'dart:async';
@@ -1221,77 +1222,19 @@ class VolwardSession extends ChangeNotifier
   Future<String?> _buildAiCandidatesJsonAsyncImpl(
     String snapshotId,
     Pointer<Void> engine,
-  ) async {
-    final bridge = VolwardNativeBridge.instance;
-    if (!bridge.hasAsyncAiCandidatesApi) {
-      debugPrint(
-        'Volward: sync buildAiCandidatesJson (missing async FFI symbols — rebuild Rust dylib)',
-      );
-      return bridge.buildAiCandidatesJson(engine, snapshotId);
-    }
-
-    // Native build scales with unclassified volume but uses a size-ranked funnel
-    // sample; do not abort early with a short client timeout on huge scans.
-    const busyStartWatchdog = Duration(minutes: 5);
-    // Funnel-sample candidates build is one index pass; allow headroom on huge indexes.
-    const buildTimeout = Duration(minutes: 60);
-    final busyStartedAt = DateTime.now();
-    volwardAiDebugLog('candidates build start snapshot=$snapshotId');
-    while (true) {
-      final started = bridge.startBuildAiCandidatesAsync(engine, snapshotId);
-      if (started == null) {
-        volwardAiDebugLog('candidates build fallback to sync FFI');
-        return bridge.buildAiCandidatesJson(engine, snapshotId);
-      }
-      if (started.startsWith('error:')) return started;
-      if (started.startsWith('busy:')) {
-        if (DateTime.now().difference(busyStartedAt) > busyStartWatchdog) {
-          return 'error:ai candidates build busy (prior build did not finish)';
-        }
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-        continue;
-      }
-      break;
-    }
-
-    final buildWaitStarted = DateTime.now();
-    var lastHeartbeat = buildWaitStarted;
-    while (bridge.isAiCandidatesBuilding(engine)) {
-      final now = DateTime.now();
-      if (now.difference(buildWaitStarted) > buildTimeout) {
-        return 'error:ai candidates build timed out after ${buildTimeout.inMinutes} minutes';
-      }
-      if (now.difference(lastHeartbeat) >= const Duration(seconds: 5)) {
-        volwardAiDebugLog(
-          'candidates build still running '
-          '${now.difference(buildWaitStarted).inSeconds}s '
-          '(large index scans can take several minutes)',
-        );
-        lastHeartbeat = now;
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 40));
-    }
-    volwardAiDebugLog(
-      'candidates build native finished in '
-      '${DateTime.now().difference(buildWaitStarted).inSeconds}s',
-    );
-    final spillPath = bridge.takeAiCandidatesSpillPath(engine);
-    if (spillPath != null &&
-        spillPath.isNotEmpty &&
-        !spillPath.startsWith('error:')) {
-      // Pass path only — reading multi‑MB JSON here copies it onto the UI isolate.
-      return 'spill:$spillPath';
-    }
-    final inline = bridge.getAiCandidatesJson(engine);
-    if (inline != null &&
-        inline.length > 512 * 1024 &&
-        !inline.startsWith('error:')) {
-      debugPrint(
-        'Volward: large inline candidates payload (${inline.length} bytes) — '
-        'prefer async spill build; UI may stutter',
-      );
-    }
-    return inline;
+  ) {
+    final bridge = _bridgeForTest ?? VolwardNativeBridge.instance;
+    return CandidateMaterializer(
+      lifetime: _engineLifetime,
+      hasAsyncApi: bridge.hasAsyncAiCandidatesApi,
+      buildSync: (id) => bridge.buildAiCandidatesJson(engine, id),
+      start: (id) => bridge.startBuildAiCandidatesAsync(engine, id),
+      isBuilding: () => bridge.isAiCandidatesBuilding(engine),
+      takeSpill: () => bridge.takeAiCandidatesSpillPath(engine),
+      getInline: () => bridge.getAiCandidatesJson(engine),
+      log: volwardAiDebugLog,
+      diagnostic: debugPrint,
+    ).load(snapshotId);
   }
 
   bool saveAiResultJson(String snapshotId, String resultJson) {
@@ -1368,6 +1311,8 @@ class VolwardSession extends ChangeNotifier
     _scanSession.dispose();
     _engineHost?.dispose();
     _testPortHost?.dispose();
+    _ready = false;
+    if (identical(_instance, this)) instance = null;
     super.dispose();
   }
 
