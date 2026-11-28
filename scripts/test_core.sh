@@ -32,6 +32,7 @@ run_dart_architecture() {
   dart "$root_dir/scripts/check_dart_dependencies.dart" \
     --root "$root_dir" \
     --accepted-cycles "$root_dir/scripts/architecture/accepted-dart-cycles.json" \
+    --accepted-cycle-edges "$root_dir/scripts/architecture/accepted-dart-cycle-edges.json" \
     --check
 }
 

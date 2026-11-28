@@ -76,4 +76,49 @@ printf "import 'missing.dart';\n" \
   >"$unresolved_import_case/apps/volward/lib/example.dart"
 expect_failure 'unresolved local import' "$unresolved_import_case"
 
+conditional_case="$fixture_root/conditional"
+new_fixture "$conditional_case"
+printf "import 'base.dart' if (dart.library.io) 'missing.dart';\n" >"$conditional_case/apps/volward/lib/main.dart"
+printf "const base = true;\n" >"$conditional_case/apps/volward/lib/base.dart"
+expect_failure 'unresolved conditional import' "$conditional_case"
+
+part_case="$fixture_root/parts"
+new_fixture "$part_case"
+printf "part 'child.dart';\n" >"$part_case/apps/volward/lib/owner.dart"
+printf "part of 'owner.dart';\n" >"$part_case/apps/volward/lib/child.dart"
+if ! dart "$checker" --root "$part_case" --accepted-cycles "$fixture_root/empty-cycles.json" --check >/dev/null; then
+  printf 'dart dependency checker test failed: part ownership created a false self-cycle\n' >&2
+  exit 1
+fi
+
+# An SCC's membership can remain unchanged while its coupling grows.
+edge_case="$fixture_root/edge_growth"
+new_fixture "$edge_case"
+printf "import 'b.dart'; import 'c.dart';\n" >"$edge_case/apps/volward/lib/a.dart"
+printf "import 'c.dart';\n" >"$edge_case/apps/volward/lib/b.dart"
+printf "import 'a.dart';\n" >"$edge_case/apps/volward/lib/c.dart"
+printf '[["a.dart","b.dart","c.dart"]]\n' >"$fixture_root/edge-cycles.json"
+printf '["a.dart -> b.dart","b.dart -> c.dart","c.dart -> a.dart"]\n' >"$fixture_root/edge-baseline.json"
+if dart "$checker" --root "$edge_case" --accepted-cycles "$fixture_root/edge-cycles.json" --accepted-cycle-edges "$fixture_root/edge-baseline.json" --check >"$fixture_root/edge-output" 2>&1; then
+  printf 'dart dependency checker test failed: extra cycle edge accepted\n' >&2
+  exit 1
+fi
+if ! grep -q 'cycle edge added: a.dart -> c.dart' "$fixture_root/edge-output"; then
+  cat "$fixture_root/edge-output" >&2
+  exit 1
+fi
+
+# Reduction requires an intentional baseline update and an actionable diagnostic.
+printf "const value = true;\n" >"$edge_case/apps/volward/lib/c.dart"
+if dart "$checker" --root "$edge_case" --accepted-cycles "$fixture_root/edge-cycles.json" --check >"$fixture_root/reduction-output" 2>&1; then
+  printf 'dart dependency checker test failed: baseline reduction silently accepted\n' >&2
+  exit 1
+fi
+if ! grep -q 'SCC removed/replaced:' "$fixture_root/reduction-output"; then
+  cat "$fixture_root/reduction-output" >&2
+  exit 1
+fi
+
+python3 "$root_dir/scripts/test_dart_dependency_graph.py"
+
 printf 'dart dependency checker tests: OK\n'

@@ -82,4 +82,12 @@ printf "final bridge = VolwardNativeBridge.instance;\n" \
   >"$widget_singleton_case/apps/volward/lib/widgets/bridge_use.dart"
 expect_failure 'widget to bridge singleton' "$widget_singleton_case"
 
+barrel_case="$fixture_root/barrel"
+new_fixture "$barrel_case"
+mkdir -p "$barrel_case/apps/volward/lib/infrastructure/bridge"
+printf "const native = true;\n" >"$barrel_case/apps/volward/lib/infrastructure/bridge/scan_bridge.dart"
+printf "export 'infrastructure/bridge/scan_bridge.dart';\n" >"$barrel_case/apps/volward/lib/barrel.dart"
+printf "import '../barrel.dart';\n" >"$barrel_case/apps/volward/lib/features/leak.dart"
+expect_failure 'feature to infrastructure through export' "$barrel_case"
+
 printf 'architecture checker tests: OK\n'

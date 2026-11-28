@@ -48,8 +48,8 @@ UI composition may depend on Session for assembly; browse/scan/delete behavior u
 
 The current checks have distinct scopes:
 
-- `bash scripts/check_architecture.sh`: textual import/export restrictions for feature/widget/shared FFI access, shared application dependencies, core-to-infrastructure imports, feature Session parts and feature/widget/shared singleton tokens. It does not fully resolve conditional imports or transitive forwarding paths.
-- `dart scripts/check_dart_dependencies.dart --root . --accepted-cycles scripts/architecture/accepted-dart-cycles.json --check`: resolves local dependencies and compares SCCs with the accepted file; reductions also require an explicit baseline update.
+- `bash scripts/check_architecture.sh`: normalized import/export restrictions for feature/widget/shared FFI access, shared application dependencies, core-to-infrastructure imports, feature Session parts and feature/widget/shared singleton tokens. Conditional URI alternatives and export closure are included; ordinary import transitivity is not treated as name exposure, so legal composition remains possible. Legacy AI implementations and callers are frozen by `scripts/architecture/legacy-ai-policy.json`.
+- `dart scripts/check_dart_dependencies.dart --root . --accepted-cycles scripts/architecture/accepted-dart-cycles.json --check`: uses the same Python standard-library graph as the shell entry and compares SCC membership plus internal edges with reviewed baselines; reductions also require an explicit baseline update. Python 3.10+ is required; no third-party Python package is used.
 - `python3 scripts/check_cargo_dependencies.py --root .`: checks workspace dependency edges, including the server boundary. It does not enforce module directions inside core.
 - `scripts/test_core.sh` runs these checks and their fixture tests for the relevant language, then a curated behavior subset. It is not the entire test suite.
 
@@ -90,7 +90,7 @@ The five accepted SCCs are:
 4. `analytics/analytics.dart`, `analytics/aptabase_analytics.dart`, `analytics/noop_analytics.dart`.
 5. Generated `l10n/generated/app_localizations.dart`, `app_localizations_en.dart`, `app_localizations_zh.dart`.
 
-The old catalog/Session SCC is absent. R2 targets the three AI/Coverage cycles through responsibility separation; justified retention needs explicit review. Analytics is evaluated separately; generated localization follows its generator. No new or expanded unreviewed cycle is permitted. The current exact-SCC check does not yet detect extra edges within an unchanged component.
+The old catalog/Session SCC is absent. R2 targets the three AI/Coverage cycles through responsibility separation; justified retention needs explicit review. Analytics is evaluated separately; generated localization follows its generator. No new or expanded unreviewed cycle is permitted. The cycle-edge baseline detects added edges even when SCC membership is unchanged.
 
 Default composition still uses `AiCoverageCoordinator.instance`; supplied Sessions can have dedicated coordinators. Engine/snapshot identity, retirement draining and stale-result guards remain important compatibility behavior. AI contracts, providers and storage still share the legacy `ai/` bucket. Settings stores still have separate read/modify/write operations on a shared file. These are remaining couplings, not completed migrations.
 
