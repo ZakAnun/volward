@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Behavior fixtures for normalized graphs and migration policies."""
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -152,6 +154,29 @@ const text = 'VolwardNativeBridge.instance';''')
         self.file('features/ai_coverage/domain/state.dart', "import '../../../ai/service.dart';")
         self.file('ai/service.dart')
         self.assertTrue(any('AI domain' in e for e in architecture(DartGraph(self.root))))
+
+    def test_nested_interpolation_does_not_create_directive(self):
+        self.file('a.dart', 'const s = "${"import \'missing.dart\';"}";')
+        self.assertEqual(DartGraph(self.root).errors, [])
+
+    def test_escaped_uri_resolves_decoded_target(self):
+        self.file('a.dart', r"import '\u0062.dart';")
+        self.file('b.dart')
+        graph = DartGraph(self.root)
+        self.assertEqual(graph.errors, [])
+        self.assertEqual(graph.edges['a.dart'], {'b.dart'})
+
+    def test_domain_rejects_sdk_filesystem_dependencies(self):
+        self.file('features/ai_coverage/domain/model.dart', "import 'dart:io';")
+        self.assertTrue(any('AI domain' in e for e in architecture(DartGraph(self.root))))
+
+    def test_missing_edge_baseline_fails_closed_in_normal_mode(self):
+        self.file('a.dart')
+        baseline = self.root / 'accepted-dart-cycles.json'
+        baseline.write_text('[]')
+        result = subprocess.run([sys.executable, str(Path(__file__).with_name('check_dart_graph.py')), '--root', str(self.root), '--accepted-cycles', str(baseline), '--check'], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('accepted-dart-cycle-edges.json', result.stderr)
 
     def test_malformed_cycle_baseline_is_rejected(self):
         path = self.root / 'cycles.json'

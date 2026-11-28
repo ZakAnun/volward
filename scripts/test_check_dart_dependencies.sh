@@ -21,7 +21,7 @@ expect_failure() {
   local fixture="$2"
 
   if dart "$checker" --root "$fixture" \
-    --accepted-cycles "$fixture_root/empty-cycles.json" --check >/dev/null 2>&1; then
+    --accepted-cycles "$fixture_root/empty-cycles.json" --members-only --check >/dev/null 2>&1; then
     printf 'dart dependency checker test failed: %s was accepted\n' "$name" >&2
     exit 1
   fi
@@ -36,7 +36,7 @@ printf "import 'child.dart';\nconst parent = true;\n" \
 printf "const child = true;\n" \
   >"$clean_graph_case/apps/volward/lib/child.dart"
 if ! dart "$checker" --root "$clean_graph_case" \
-  --accepted-cycles "$fixture_root/empty-cycles.json" --check >/dev/null; then
+  --accepted-cycles "$fixture_root/empty-cycles.json" --members-only --check >/dev/null; then
   printf 'dart dependency checker test failed: acyclic fixture was rejected\n' >&2
   exit 1
 fi
@@ -65,7 +65,7 @@ printf "import 'cycle_a.dart';\n" \
   >"$accepted_cycle_case/apps/volward/lib/cycle_b.dart"
 printf '[["cycle_a.dart","cycle_b.dart"]]\n' >"$fixture_root/accepted-cycle.json"
 if ! dart "$checker" --root "$accepted_cycle_case" \
-  --accepted-cycles "$fixture_root/accepted-cycle.json" --check >/dev/null; then
+  --accepted-cycles "$fixture_root/accepted-cycle.json" --members-only --check >/dev/null; then
   printf 'dart dependency checker test failed: approved cycle was rejected\n' >&2
   exit 1
 fi
@@ -86,7 +86,7 @@ part_case="$fixture_root/parts"
 new_fixture "$part_case"
 printf "part 'child.dart';\n" >"$part_case/apps/volward/lib/owner.dart"
 printf "part of 'owner.dart';\n" >"$part_case/apps/volward/lib/child.dart"
-if ! dart "$checker" --root "$part_case" --accepted-cycles "$fixture_root/empty-cycles.json" --check >/dev/null; then
+if ! dart "$checker" --root "$part_case" --accepted-cycles "$fixture_root/empty-cycles.json" --members-only --check >/dev/null; then
   printf 'dart dependency checker test failed: part ownership created a false self-cycle\n' >&2
   exit 1
 fi
@@ -110,7 +110,7 @@ fi
 
 # Reduction requires an intentional baseline update and an actionable diagnostic.
 printf "const value = true;\n" >"$edge_case/apps/volward/lib/c.dart"
-if dart "$checker" --root "$edge_case" --accepted-cycles "$fixture_root/edge-cycles.json" --check >"$fixture_root/reduction-output" 2>&1; then
+if dart "$checker" --root "$edge_case" --accepted-cycles "$fixture_root/edge-cycles.json" --members-only --check >"$fixture_root/reduction-output" 2>&1; then
   printf 'dart dependency checker test failed: baseline reduction silently accepted\n' >&2
   exit 1
 fi

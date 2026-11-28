@@ -43,6 +43,10 @@ def architecture(graph):
     errors = []
     root_ui = {'home_page.dart', 'directory_details_page.dart', 'settings_page.dart', 'storage_overview.dart'}
     for source, directives in graph.directives.items():
+        if source.startswith('features/ai_coverage/domain/'):
+            for kind, uri in graph.uris[source]:
+                if uri in {'dart:io', 'dart:ffi', 'dart:isolate'} or uri.startswith('package:flutter/'):
+                    errors.append(f'{source}: AI domain must not access {uri}')
         ui = source.startswith(('features/', 'widgets/', 'shared/')) or source in root_ui
         for kind, target in directives:
             if kind == 'part of' and source.startswith('features/') and target == 'volward_session.dart':
@@ -99,6 +103,7 @@ def main():
     parser.add_argument('--check', action='store_true')
     parser.add_argument('--accepted-cycles', type=Path)
     parser.add_argument('--accepted-cycle-edges', type=Path)
+    parser.add_argument('--members-only', action='store_true', help='Explicit fixture/diagnostic mode without internal-edge checking')
     parser.add_argument('--architecture', action='store_true')
     parser.add_argument('--legacy-policy', type=Path)
     args = parser.parse_args()
@@ -118,10 +123,11 @@ def main():
                 cycle_diff(cycles, accepted)
                 errors.append('SCC mismatch: explicit baseline review required')
             edge_path = args.accepted_cycle_edges
-            if edge_path is None:
+            if args.members_only and edge_path is not None:
+                raise ValueError('--members-only cannot be combined with an edge baseline')
+            if edge_path is None and not args.members_only:
                 candidate = args.accepted_cycles.with_name('accepted-dart-cycle-edges.json')
-                if candidate.exists():
-                    edge_path = candidate
+                edge_path = candidate
             if edge_path:
                 accepted_edges = set(load_strings(edge_path))
                 actual_edges = set(graph.cycle_edges())

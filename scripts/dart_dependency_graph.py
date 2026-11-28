@@ -9,6 +9,70 @@ from __future__ import annotations
 from pathlib import Path
 
 
+def read_literal(source, start):
+    i = start
+    raw = source[i] == 'r'
+    i += int(raw)
+    quote = source[i]
+    delimiter = quote * (3 if source.startswith(quote * 3, i) else 1)
+    i += len(delimiter)
+    value = []
+    while i < len(source) and not source.startswith(delimiter, i):
+        if not raw and source.startswith('${', i):
+            # Expressions inside interpolation can themselves contain strings.
+            i += 2
+            depth = 1
+            while i < len(source) and depth:
+                if source[i] in "\"'" or (source[i] == 'r' and i + 1 < len(source) and source[i + 1] in "\"'"):
+                    _, i = read_literal(source, i)
+                elif source.startswith('//', i):
+                    end = source.find('\n', i)
+                    i = len(source) if end < 0 else end
+                elif source.startswith('/*', i):
+                    comment_depth = 1
+                    i += 2
+                    while i < len(source) and comment_depth:
+                        if source.startswith('/*', i):
+                            comment_depth += 1
+                            i += 2
+                        elif source.startswith('*/', i):
+                            comment_depth -= 1
+                            i += 2
+                        else:
+                            i += 1
+                else:
+                    depth += (source[i] == '{') - (source[i] == '}')
+                    i += 1
+            value.append('${...}')
+        elif source[i] == '\\' and not raw:
+            i += 1
+            if i >= len(source):
+                break
+            escape = source[i]
+            if escape == 'u':
+                if i + 1 < len(source) and source[i + 1] == '{':
+                    end = source.find('}', i + 2)
+                    if end < 0:
+                        raise ValueError('unterminated Unicode escape')
+                    value.append(chr(int(source[i + 2:end], 16)))
+                    i = end + 1
+                else:
+                    value.append(chr(int(source[i + 1:i + 5], 16)))
+                    i += 5
+            elif escape == 'x':
+                value.append(chr(int(source[i + 1:i + 3], 16)))
+                i += 3
+            else:
+                value.append({'n': '\n', 'r': '\r', 't': '\t', 'b': '\b', 'f': '\f', 'v': '\v'}.get(escape, escape))
+                i += 1
+        else:
+            value.append(source[i])
+            i += 1
+    if i >= len(source):
+        raise ValueError('unterminated Dart string literal')
+    return ''.join(value), i + len(delimiter)
+
+
 def tokens(source: str):
     i = 0
     while i < len(source):
@@ -30,19 +94,8 @@ def tokens(source: str):
                 else:
                     i += 1
         elif source[i] in "\"'" or (source[i] == 'r' and i + 1 < len(source) and source[i + 1] in "\"'"):
-            raw = source[i] == 'r'
-            i += int(raw)
-            quote = source[i]
-            delimiter = quote * (3 if source.startswith(quote * 3, i) else 1)
-            i += len(delimiter)
-            value = []
-            while i < len(source) and not source.startswith(delimiter, i):
-                if source[i] == '\\' and not raw and i + 1 < len(source):
-                    i += 1
-                value.append(source[i])
-                i += 1
-            i += len(delimiter)
-            yield ('string', ''.join(value))
+            value, i = read_literal(source, i)
+            yield ('string', value)
         elif source[i].isalpha() or source[i] in '_$':
             end = i + 1
             while end < len(source) and (source[end].isalnum() or source[end] in '_$'):
@@ -63,6 +116,7 @@ class DartGraph:
         self.edges = {p: set() for p in self.files}
         self.exports = {p: set() for p in self.files}
         self.directives = {p: [] for p in self.files}
+        self.uris = {p: [] for p in self.files}
         self.part_owners = {}
         self.errors = []
         self.sources = {}
@@ -107,6 +161,7 @@ class DartGraph:
                     elif token_kind == 'string' and depth == 0:
                         uris.append(value)
                 for uri in uris:
+                    self.uris[name].append((directive, uri))
                     target = self.resolve(name, uri)
                     if target is None:
                         continue
