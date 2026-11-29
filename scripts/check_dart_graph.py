@@ -39,13 +39,17 @@ def cycle_diff(actual, accepted):
             print(f'SCC removed/replaced: {json.dumps(c)}', file=sys.stderr)
 
 
+def forbidden_domain_uri(uri):
+    return uri in {'dart:io', 'dart:ffi', 'dart:isolate', 'dart:ui', 'dart:ui_web'} or uri.startswith('package:flutter/')
+
+
 def architecture(graph):
     errors = []
     root_ui = {'home_page.dart', 'directory_details_page.dart', 'settings_page.dart', 'storage_overview.dart'}
     for source, directives in graph.directives.items():
         if source.startswith('features/ai_coverage/domain/'):
             for kind, uri in graph.uris[source]:
-                if uri in {'dart:io', 'dart:ffi', 'dart:isolate'} or uri.startswith('package:flutter/'):
+                if forbidden_domain_uri(uri):
                     errors.append(f'{source}: AI domain must not access {uri}')
         ui = source.startswith(('features/', 'widgets/', 'shared/')) or source in root_ui
         for kind, target in directives:
@@ -54,6 +58,10 @@ def architecture(graph):
             if kind not in ('import', 'export'):
                 continue
             for exposed in graph.exposed(target):
+                if source.startswith('features/ai_coverage/domain/'):
+                    for exported_kind, uri in graph.uris.get(exposed, []):
+                        if exported_kind == 'export' and forbidden_domain_uri(uri):
+                            errors.append(f'{source} -> {target} exposes {uri}: AI domain must not access SDK/UI implementations')
                 if ui and (exposed == 'bridge/native_bridge.dart' or exposed.startswith(('bridge/bindings/', 'infrastructure/bridge/'))):
                     errors.append(f'{source} -> {target} exposes {exposed}: UI must not access native implementations')
                 if source.startswith('shared/') and (exposed.startswith(('features/', 'ai/')) or exposed in {'volward_session.dart', 'snapshot_catalog.dart', 'directory_details_page.dart', 'main.dart'}):

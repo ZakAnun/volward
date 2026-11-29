@@ -178,6 +178,19 @@ const text = 'VolwardNativeBridge.instance';''')
         self.assertEqual(result.returncode, 2)
         self.assertIn('accepted-dart-cycle-edges.json', result.stderr)
 
+    def test_domain_cannot_reach_sdk_io_through_export_barrel(self):
+        self.file('features/ai_coverage/domain/model.dart', "import 'package:volward/io_types.dart'; typedef Source = File;")
+        self.file('io_types.dart', "export 'dart:io' show File;")
+        graph = DartGraph(self.root)
+        self.assertEqual(graph.errors, [])
+        self.assertTrue(any('AI domain' in e for e in architecture(graph)))
+
+    def test_ordinary_import_does_not_expose_transitive_sdk_api(self):
+        self.file('features/ai_coverage/domain/model.dart', "import 'package:volward/contract.dart';")
+        self.file('contract.dart', "import 'implementation.dart';")
+        self.file('implementation.dart', "import 'dart:io';")
+        self.assertEqual(architecture(DartGraph(self.root)), [])
+
     def test_malformed_cycle_baseline_is_rejected(self):
         path = self.root / 'cycles.json'
         for value in [None, [1], [[]], [['a', 'a']], [['a'], ['a']]]:
