@@ -30,10 +30,16 @@ void main() {
   final overviewLoads = <String?>[];
   var mounted = true;
   bool? confirmResult;
+  Completer<bool>? confirmGate;
+  Completer<String?>? pickerGate;
+  var rejectDetachedRead = false;
   final confirmDialogs = <AlertDialog>[];
 
   setUp(() {
     mounted = true;
+    confirmGate = null;
+    pickerGate = null;
+    rejectDetachedRead = false;
     toasts.clear();
     overviewLoads.clear();
     confirmDialogs.clear();
@@ -66,13 +72,18 @@ void main() {
       l10n: () => lookupAppLocalizations(const Locale('en')),
       showConfirm: (dialog) async {
         confirmDialogs.add(dialog);
+        if (confirmGate != null) return confirmGate!.future;
         return confirmResult;
       },
       showToast: (message, type) => toasts.add((message, type)),
-      attachedSession: () => Object(),
+      attachedSession: () {
+        if (rejectDetachedRead) throw StateError('detached source read');
+        return snapshot;
+      },
       isStartupPendingFor: (_) => false,
       loadOverview: overviewLoads.add,
-      directoryPicker: ({required String confirmButtonText}) async => '/new',
+      directoryPicker: ({required String confirmButtonText}) async =>
+          pickerGate == null ? '/new' : await pickerGate!.future,
     );
   });
 
@@ -140,6 +151,106 @@ void main() {
     await actions.confirmEmptyTrash();
 
     expect(deletion.emptyTrashCalls, 0);
+  });
+
+  test('old delete confirmation cannot target a replacement binding', () async {
+    confirmGate = Completer<bool>();
+    browse.selected.add('/a.bin');
+    final pending = actions.confirmDelete();
+    await Future<void>.delayed(Duration.zero);
+    final replacement = _FakeDeletion();
+    actions.rebind(
+      session: snapshot,
+      scan: scan,
+      browse: browseSession,
+      deletion: replacement,
+    );
+    confirmGate!.complete(true);
+    await pending;
+    expect(deletion.deleteCalls, hasLength(1));
+    expect(replacement.deleteCalls, isEmpty);
+    expect(browse.selected, isNotEmpty);
+    expect(toasts, isEmpty);
+  });
+
+  test('root changes invalidate an existing delete confirmation', () async {
+    confirmGate = Completer<bool>();
+    browse.selected.add('/a.bin');
+    final pending = actions.confirmDelete();
+    await Future<void>.delayed(Duration.zero);
+    scan.rootSwitchGeneration++;
+    confirmGate!.complete(true);
+    await pending;
+    expect(deletion.deleteCalls, hasLength(1));
+    expect(toasts, isEmpty);
+  });
+
+  test('old preview completion does not open a dialog after rebind', () async {
+    deletion.previewGate = Completer<void>();
+    browse.selected.add('/a.bin');
+    final pending = actions.confirmDelete();
+    final replacement = _FakeDeletion();
+    actions.rebind(
+      session: snapshot,
+      scan: scan,
+      browse: browseSession,
+      deletion: replacement,
+    );
+    deletion.previewGate!.complete();
+    await pending;
+    expect(confirmDialogs, isEmpty);
+    expect(replacement.deleteCalls, isEmpty);
+  });
+
+  test('old trash confirmation cannot empty replacement trash', () async {
+    confirmGate = Completer<bool>();
+    final pending = actions.confirmEmptyTrash();
+    final replacement = _FakeDeletion();
+    actions.rebind(
+      session: snapshot,
+      scan: scan,
+      browse: browseSession,
+      deletion: replacement,
+    );
+    confirmGate!.complete(true);
+    await pending;
+    expect(deletion.emptyTrashCalls, 0);
+    expect(replacement.emptyTrashCalls, 0);
+    expect(toasts, isEmpty);
+  });
+
+  test(
+    'disposed scan callback returns before reading detached source',
+    () async {
+      mounted = false;
+      rejectDetachedRead = true;
+      await actions.startScan(Object(), 0);
+      expect(scan.runScanCalls, 0);
+    },
+  );
+
+  test('picker returning after dispose or rebind has no effects', () async {
+    for (final dispose in [true, false]) {
+      mounted = true;
+      pickerGate = Completer<String?>();
+      final pending = actions.pickHomeFolder();
+      if (dispose) {
+        mounted = false;
+        rejectDetachedRead = true;
+      } else {
+        actions.rebind(
+          session: snapshot,
+          scan: scan,
+          browse: browseSession,
+          deletion: deletion,
+        );
+      }
+      pickerGate!.complete('/late');
+      await pending;
+      expect(scan.switchedRoots, isEmpty);
+      expect(state.targetPreparationPending, isFalse);
+      rejectDetachedRead = false;
+    }
   });
 
   test('canStartScan requires a valid resolved root', () {
@@ -265,6 +376,8 @@ class _FakeBrowse implements DirectoryBrowseSession {
 }
 
 class _FakeScan implements ScanLifecycle {
+  @override
+  int rootSwitchGeneration = 0;
   _FakeScan(this.snapshot);
 
   final _FakeSnapshot snapshot;
@@ -302,6 +415,7 @@ class _FakeDeletion implements DeletionActions {
   >
   deleteCalls = [];
   Map<String, dynamic> deleteResponse = {};
+  Completer<void>? previewGate;
   int emptyTrashCalls = 0;
 
   @override
@@ -320,6 +434,7 @@ class _FakeDeletion implements DeletionActions {
       refreshPath: refreshPath,
       targetPathById: targetPathById,
     ));
+    if (dryRun) await previewGate?.future;
     return deleteResponse;
   }
 

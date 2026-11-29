@@ -12,6 +12,7 @@ class SessionSubscription<T> {
   T? _current;
   bool _listening = false;
   T get current => _current as T;
+  T? get currentOrNull => _current;
   void replace(T source) {
     _detach();
     _current = source;

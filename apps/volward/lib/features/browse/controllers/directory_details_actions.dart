@@ -42,6 +42,7 @@ class DirectoryDetailsActionsController {
     this.directoryPicker,
   });
 
+  int _bindingGeneration = 0;
   DirectorySnapshotSource session;
   ScanLifecycle scan;
   DirectoryBrowseSession browse;
@@ -68,10 +69,27 @@ class DirectoryDetailsActionsController {
     required DirectoryBrowseSession browse,
     required DeletionActions deletion,
   }) {
+    _bindingGeneration++;
     this.session = session;
     this.scan = scan;
     this.browse = browse;
     this.deletion = deletion;
+  }
+
+  bool Function() _captureBinding({bool includeRoot = false}) {
+    final generation = _bindingGeneration;
+    final ownerGeneration = state.sessionGeneration;
+    final owner = session;
+    final rootGeneration = includeRoot ? scan.rootSwitchGeneration : null;
+    final snapshotId = includeRoot ? session.lastSnapshot?.snapshotId : null;
+    return () =>
+        isMounted() &&
+        generation == _bindingGeneration &&
+        ownerGeneration == state.sessionGeneration &&
+        identical(owner, session) &&
+        (!includeRoot ||
+            (rootGeneration == scan.rootSwitchGeneration &&
+                snapshotId == session.lastSnapshot?.snapshotId));
   }
 
   bool isCurrentSession(Object? session, int generation) {
@@ -89,16 +107,20 @@ class DirectoryDetailsActionsController {
   }
 
   Future<void> pickFolder() async {
+    if (!isMounted()) return;
+    final current = _captureBinding();
     final path = await chooseFolderPath();
-    if (path == null) return;
+    if (path == null || !current()) return;
     if (!await switchToValidatedRoot(path)) return;
     rememberCustomTarget(ScanTreeBuilder.normalizeRoot(path));
     synchronizeHomeTarget(additionalState: () => state.isBrowsing = true);
   }
 
   Future<void> pickHomeFolder() async {
+    if (!isMounted()) return;
+    final current = _captureBinding();
     final path = await chooseFolderPath();
-    if (path == null) return;
+    if (path == null || !current()) return;
     await prepareHomeTarget(path);
   }
 
@@ -156,7 +178,7 @@ class DirectoryDetailsActionsController {
   }
 
   Future<void> prepareHomeTarget(String path) async {
-    if (state.targetPreparationPending) return;
+    if (!isMounted() || state.targetPreparationPending) return;
     final activeSession = attachedSession();
     final activeGeneration = state.sessionGeneration;
     state.scanStartGeneration++;
@@ -180,13 +202,16 @@ class DirectoryDetailsActionsController {
   }
 
   Future<bool> switchToValidatedRoot(String path) async {
+    if (!isMounted()) return false;
+    final current = _captureBinding();
+    final activeScan = scan;
     try {
-      await scan.switchScanRoot(path, validateBeforeSwitch: true);
-      return isMounted() &&
+      await activeScan.switchScanRoot(path, validateBeforeSwitch: true);
+      return current() &&
           ScanTreeBuilder.normalizeRoot(query.scanRootPath()) ==
               ScanTreeBuilder.normalizeRoot(path);
     } catch (error) {
-      if (!isMounted()) return false;
+      if (!current()) return false;
       showToast(l10n().scanStatusFailed(error.toString()), ToastType.error);
       return false;
     }
@@ -208,9 +233,12 @@ class DirectoryDetailsActionsController {
   }
 
   Future<void> switchBrowseToHomeRoot() async {
-    applySetState(() => state.scanStatus = null);
-    await scan.switchScanRoot(null);
     if (!isMounted()) return;
+    final current = _captureBinding();
+    final activeScan = scan;
+    applySetState(() => state.scanStatus = null);
+    await activeScan.switchScanRoot(null);
+    if (!current()) return;
     synchronizeHomeTarget();
   }
 
@@ -348,7 +376,8 @@ class DirectoryDetailsActionsController {
   }
 
   bool get canStartScan {
-    return state.startupRootGate.isCompleted &&
+    return isMounted() &&
+        state.startupRootGate.isCompleted &&
         !isStartupPendingFor(attachedSession()) &&
         state.hasValidRoot &&
         !state.targetPreparationPending &&
@@ -377,7 +406,8 @@ class DirectoryDetailsActionsController {
     Object? expectedSession,
     int expectedGeneration,
   ) async {
-    if (!identical(attachedSession(), expectedSession) ||
+    if (!isMounted() ||
+        !identical(attachedSession(), expectedSession) ||
         expectedGeneration != state.scanStartGeneration ||
         !state.startupRootGate.isCompleted ||
         isStartupPendingFor(expectedSession) ||
@@ -423,6 +453,10 @@ class DirectoryDetailsActionsController {
   }
 
   Future<void> confirmDelete() async {
+    if (!isMounted()) return;
+    final current = _captureBinding(includeRoot: true);
+    final activeDeletion = deletion;
+    final snapshotId = session.lastSnapshot?.snapshotId;
     final targetStrings = query.deleteTargetStrings();
     if (targetStrings.isEmpty) return;
     final focus = query.focusedDeleteNode();
@@ -442,8 +476,12 @@ class DirectoryDetailsActionsController {
       targetPaths: targetPathById.values,
     );
     final shouldRetreatFocus = targetStrings.length == 1 && focus != null;
-    final preview = await deletion.deleteEntries(targetStrings, dryRun: true);
-    if (!isMounted()) return;
+    final preview = await activeDeletion.deleteEntries(
+      targetStrings,
+      dryRun: true,
+      expectedSnapshotId: snapshotId,
+    );
+    if (!current()) return;
     final strings = l10n();
     final count = (preview['deleted_count'] as num?)?.toInt() ?? 0;
     final freed = (preview['freed_bytes'] as num?)?.toInt() ?? 0;
@@ -470,15 +508,16 @@ class DirectoryDetailsActionsController {
         ],
       ),
     );
-    if (ok != true || !isMounted()) return;
+    if (ok != true || !current()) return;
     try {
-      final report = await deletion.deleteEntries(
+      final report = await activeDeletion.deleteEntries(
         targetStrings,
+        expectedSnapshotId: snapshotId,
         rescanAfterDelete: true,
         refreshPath: refreshPath,
         targetPathById: targetPathById,
       );
-      if (!isMounted()) return;
+      if (!current()) return;
       applySetState(() {
         browseController.clearSelection();
         browseController.cachedSelectedBytesKey = null;
@@ -505,12 +544,15 @@ class DirectoryDetailsActionsController {
         failedCount > 0 ? ToastType.error : ToastType.success,
       );
     } catch (e) {
-      if (!isMounted()) return;
+      if (!current()) return;
       showToast(strings.deleteFailed(e.toString()), ToastType.error);
     }
   }
 
   Future<void> confirmEmptyTrash() async {
+    if (!isMounted()) return;
+    final current = _captureBinding();
+    final activeDeletion = deletion;
     final strings = l10n();
     final ok = await showConfirm(
       AlertDialog(
@@ -533,13 +575,13 @@ class DirectoryDetailsActionsController {
         ],
       ),
     );
-    if (ok != true || !isMounted()) return;
+    if (ok != true || !current()) return;
     try {
-      await deletion.emptyTrash(rescanAfterEmpty: true);
-      if (!isMounted()) return;
+      await activeDeletion.emptyTrash(rescanAfterEmpty: true);
+      if (!current()) return;
       showToast(strings.trashEmptySuccess, ToastType.success);
     } catch (e) {
-      if (!isMounted()) return;
+      if (!current()) return;
       showToast(strings.trashEmptyFailed(e.toString()), ToastType.error);
     }
   }

@@ -144,7 +144,7 @@ abstract class DirectoryDetailsPageBaseState<T extends StatefulWidget>
             showDialog<bool>(context: context, builder: (_) => dialog),
         showToast: (message, type) =>
             showTopToast(context, message: message, type: type),
-        attachedSession: () => _subscribedSession,
+        attachedSession: () => _subscription.currentOrNull,
         isStartupPendingFor: (session) =>
             session is VolwardSession && _isStartupPendingFor(session),
         loadOverview: (path) => unawaited(_loadStorageOverview(path)),
