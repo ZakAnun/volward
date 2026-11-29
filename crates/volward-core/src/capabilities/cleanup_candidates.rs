@@ -1,10 +1,10 @@
-use crate::ai_candidates::ai_cleanup_hint_for_path;
 use crate::capability::{
     AnalysisConfidence, AnalysisItem, AnalysisOptions, AnalysisPreview, AnalysisSummary,
     Capability, CapabilityAnalysisResult, CapabilityLevel, DeletionPlan, Recommendation,
 };
 use crate::capability_registry::{CapabilityAnalysisError, CapabilityAnalyzer};
 use crate::classify::Classifier;
+use crate::cleanup_hint::ai_cleanup_hint_for_path;
 use crate::index::{path_is_at_or_below, CapabilityFileRecord, SnapshotIndex};
 use crate::model::EntryCategory;
 use crate::CAPABILITY_SCHEMA_VERSION;
@@ -64,10 +64,16 @@ impl CapabilityAnalyzer for CleanupCandidateAnalyzer {
                 }
                 let hint = ai_cleanup_hint_for_path(&record.path);
                 let category = cleanup_category(&record);
-                let classified = self
-                    .classifier
-                    .classify_path(&record.path, record.size_bytes, false, "cleanup");
-                if matches!(classified.as_ref().map(|e| e.category), Some(EntryCategory::System)) {
+                let classified = self.classifier.classify_path(
+                    &record.path,
+                    record.size_bytes,
+                    false,
+                    "cleanup",
+                );
+                if matches!(
+                    classified.as_ref().map(|e| e.category),
+                    Some(EntryCategory::System)
+                ) {
                     blocked_targets.push(record.path);
                     continue;
                 }
@@ -256,12 +262,7 @@ mod tests {
             EntryCategory::Cache,
             true,
         ));
-        builder.insert_entry(entry(
-            "/root/tmp.log",
-            1_000_000,
-            EntryCategory::Temp,
-            true,
-        ));
+        builder.insert_entry(entry("/root/tmp.log", 1_000_000, EntryCategory::Temp, true));
         builder.insert_entry(entry(
             "/root/project/source.rs",
             500_000,
@@ -284,7 +285,12 @@ mod tests {
         index: &SnapshotIndex,
     ) -> CapabilityAnalysisResult {
         analyzer
-            .analyze(index, "/root", &AnalysisOptions::default(), &NoopProgressSink)
+            .analyze(
+                index,
+                "/root",
+                &AnalysisOptions::default(),
+                &NoopProgressSink,
+            )
             .expect("cleanup analysis")
     }
 
@@ -309,7 +315,10 @@ mod tests {
             .expect("build artifact item");
         assert_eq!(build.recommendation, Recommendation::SafeToRemove);
         assert!(build.evidence.iter().any(|e| e == "category:BuildArtifact"));
-        assert!(build.evidence.iter().any(|e| e == "modified_at:unavailable"));
+        assert!(build
+            .evidence
+            .iter()
+            .any(|e| e == "modified_at:unavailable"));
         assert_eq!(build.delete_target.as_deref(), Some(build.path.as_str()));
     }
 
@@ -323,7 +332,10 @@ mod tests {
             .find(|item| item.path.contains(".cache/cursor"))
             .expect("ai tool cache item");
         assert!(ai_item.evidence.iter().any(|e| e.starts_with("hint:")));
-        assert!(ai_item.evidence.iter().any(|e| e.starts_with("retention_days:")));
+        assert!(ai_item
+            .evidence
+            .iter()
+            .any(|e| e.starts_with("retention_days:")));
     }
 
     #[test]
@@ -366,24 +378,20 @@ mod tests {
                 .all(|target| target != node_modules_dir),
             "directory names must resolve to member files"
         );
-        assert!(
-            result
-                .deletion_plan
-                .targets
-                .iter()
-                .any(|target| target.starts_with(node_modules_dir))
-        );
+        assert!(result
+            .deletion_plan
+            .targets
+            .iter()
+            .any(|target| target.starts_with(node_modules_dir)));
     }
 
     #[test]
     fn unclassified_ordinary_files_are_not_cleanup_candidates() {
         let result = analyze(&analyzer(&[]), &fixture_index());
-        assert!(
-            result
-                .groups
-                .iter()
-                .flat_map(|g| g.items.iter())
-                .all(|item| item.path != "/root/project/source.rs")
-        );
+        assert!(result
+            .groups
+            .iter()
+            .flat_map(|g| g.items.iter())
+            .all(|item| item.path != "/root/project/source.rs"));
     }
 }

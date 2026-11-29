@@ -6,11 +6,13 @@ use std::path::Path;
 use sha2::{Digest, Sha256};
 
 use crate::capability::{
-    group_items_by_direct_child, paginate_items, AnalysisConfidence, AnalysisItem,
-    AnalysisOptions, AnalysisPreview, AnalysisSummary, Capability, CapabilityAnalysisResult,
-    CapabilityLevel, DeletionPlan, Recommendation,
+    group_items_by_direct_child, paginate_items, AnalysisConfidence, AnalysisItem, AnalysisOptions,
+    AnalysisPreview, AnalysisSummary, Capability, CapabilityAnalysisResult, CapabilityLevel,
+    DeletionPlan, Recommendation,
 };
-use crate::capability_registry::{CapabilityAnalysisError, CapabilityAnalyzer, CapabilityProgressSink};
+use crate::capability_registry::{
+    CapabilityAnalysisError, CapabilityAnalyzer, CapabilityProgressSink,
+};
 use crate::index::{path_is_at_or_below, CapabilityFileRecord, SnapshotIndex};
 use crate::{CapabilityAnalysisPhase, CAPABILITY_SCHEMA_VERSION};
 
@@ -87,7 +89,10 @@ impl CapabilityAnalyzer for DuplicateFileAnalyzer {
         }
 
         let mut items: Vec<AnalysisItem> = Vec::new();
-        let total_files = by_size.values().map(|group| group.len() as u64).sum::<u64>();
+        let total_files = by_size
+            .values()
+            .map(|group| group.len() as u64)
+            .sum::<u64>();
         let mut processed = 0u64;
 
         for (_, size_group) in by_size {
@@ -365,12 +370,7 @@ mod tests {
         root: &str,
     ) -> CapabilityAnalysisResult {
         analyzer
-            .analyze(
-                index,
-                root,
-                &AnalysisOptions::default(),
-                &NoopProgressSink,
-            )
+            .analyze(index, root, &AnalysisOptions::default(), &NoopProgressSink)
             .expect("duplicate analysis")
     }
 
@@ -484,12 +484,7 @@ mod tests {
         let sink = CancellingSink::new();
 
         let error = analyzer
-            .analyze(
-                &index,
-                &root,
-                &AnalysisOptions::default(),
-                &sink,
-            )
+            .analyze(&index, &root, &AnalysisOptions::default(), &sink)
             .expect_err("cancelled analysis must fail");
         assert_eq!(error.code, "cancelled");
     }

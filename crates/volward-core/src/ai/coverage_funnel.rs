@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::ai_candidates::{
     ai_cleanup_hint_for_path, hint_source_skips_ai, path_under_indexed_prefix,
-    pre_classified_for_index_prefix_hit, pre_classified_from_heuristics,
-    pre_classified_from_hint, pre_classified_from_kb, AiCleanupHint, PreClassifiedEntry,
+    pre_classified_for_index_prefix_hit, pre_classified_from_heuristics, pre_classified_from_hint,
+    pre_classified_from_kb, AiCleanupHint, PreClassifiedEntry,
 };
 use crate::ai_coverage_propagate::CoverageLocalVerdict;
 use crate::directory_role::collect_project_anchor_paths;
@@ -436,7 +436,10 @@ fn local_coverage_source(path: &str, kb: &OsKnowledgeBase) -> String {
     }
 }
 
-fn local_verdict_from_safe(entry: PreClassifiedEntry, kb: &OsKnowledgeBase) -> CoverageLocalVerdict {
+fn local_verdict_from_safe(
+    entry: PreClassifiedEntry,
+    kb: &OsKnowledgeBase,
+) -> CoverageLocalVerdict {
     CoverageLocalVerdict {
         path: entry.path.clone(),
         size_bytes: entry.size_bytes,
@@ -477,7 +480,9 @@ fn local_verdict_for_unclassified(
         CoverageFileResolution::LocalKeep { reason, confidence } => Some(local_verdict_from_keep(
             path, size_bytes, reason, confidence, kb,
         )),
-        CoverageFileResolution::TailCandidate { .. } | CoverageFileResolution::TreeCandidate => None,
+        CoverageFileResolution::TailCandidate { .. } | CoverageFileResolution::TreeCandidate => {
+            None
+        }
     }
 }
 
@@ -712,7 +717,10 @@ mod tests {
             deepest_project_ancestor_for_path("/root/a", &anchors),
             Some("/root/a".to_string())
         );
-        assert_eq!(deepest_project_ancestor_for_path("/other/x", &anchors), None);
+        assert_eq!(
+            deepest_project_ancestor_for_path("/other/x", &anchors),
+            None
+        );
     }
 
     #[test]
@@ -853,7 +861,10 @@ mod tests {
         paged_paths.sort();
         all_paths.sort();
         assert!(!all_paths.is_empty());
-        assert_eq!(paged_paths, all_paths, "paging must cover each local verdict once");
+        assert_eq!(
+            paged_paths, all_paths,
+            "paging must cover each local verdict once"
+        );
     }
 
     #[test]
@@ -873,9 +884,9 @@ mod tests {
         let verdicts = collect_local_coverage_verdicts(&index, &kb, &[], &[]);
         let local_count = stats.local_safe_files + stats.local_keep_files;
         assert_eq!(verdicts.len() as u64, local_count, "{stats:?}");
-        assert!(verdicts.iter().all(|v| {
-            v.verdict == "safe_to_remove" || v.verdict == "keep"
-        }));
+        assert!(verdicts
+            .iter()
+            .all(|v| { v.verdict == "safe_to_remove" || v.verdict == "keep" }));
     }
 
     #[test]

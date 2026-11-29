@@ -104,10 +104,7 @@ pub fn load_coverage_cache_sidecar(path: &Path) -> Option<CoverageCacheSidecarMe
 }
 
 /// Removes sidecar metadata when snapshot or index generation no longer matches.
-pub fn invalidate_stale_coverage_cache_sidecar(
-    snapshot_id: &str,
-    index_version: u64,
-) {
+pub fn invalidate_stale_coverage_cache_sidecar(snapshot_id: &str, index_version: u64) {
     use crate::unclassified_coverage_cache_persist::coverage_cache_bin_path;
 
     let meta_path = coverage_cache_sidecar_path(snapshot_id);
@@ -294,9 +291,8 @@ pub fn build_unclassified_coverage_cache(
         personal_prefixes,
         &funnel_map,
     );
-    let total_unclassified = UnclassifiedCoverageCache::total_unclassified_from_stats(
-        &scan.funnel_stats,
-    );
+    let total_unclassified =
+        UnclassifiedCoverageCache::total_unclassified_from_stats(&scan.funnel_stats);
     UnclassifiedCoverageCache {
         funnel_map: Arc::new(funnel_map),
         classified: Arc::new(classified),
@@ -378,8 +374,7 @@ mod tests {
         crate::unclassified_coverage_cache_persist::save_coverage_cache_bin(&bin_path, &wire)
             .unwrap();
         save_coverage_cache_sidecar(&coverage_cache_sidecar_path("snap-load"), &meta).unwrap();
-        let loaded =
-            try_load_coverage_cache_from_disk("snap-load", 4, &fingerprint).expect("load");
+        let loaded = try_load_coverage_cache_from_disk("snap-load", 4, &fingerprint).expect("load");
         assert_eq!(loaded.funnel_stats, cache.funnel_stats);
         assert_eq!(loaded.funnel_largest_files, cache.funnel_largest_files);
         let _ = std::fs::remove_dir_all(&dir);
@@ -411,7 +406,13 @@ mod tests {
                 builder.record_file_size(&format!("/root/media/d{d}/s{}/f{f}.mov", f % 5), 1_000);
             }
         }
-        let index = builder.finish("snap-scale".into(), 1, 1, "Done".into(), ScanStats::default());
+        let index = builder.finish(
+            "snap-scale".into(),
+            1,
+            1,
+            "Done".into(),
+            ScanStats::default(),
+        );
         let kb = kb_empty();
 
         let started = std::time::Instant::now();
@@ -434,12 +435,21 @@ mod tests {
         let index = builder.finish("snap".into(), 1, 1, "Done".into(), ScanStats::default());
         let cache = build_unclassified_coverage_cache_funnel_sample(&index);
         assert!(!cache.subtree_index_ready);
-        assert!(cache.funnel_map.is_empty(), "sample must not build project ancestry");
+        assert!(
+            cache.funnel_map.is_empty(),
+            "sample must not build project ancestry"
+        );
         assert!(cache.subtree_index.by_dir.is_empty());
         assert_eq!(cache.total_unclassified_file_count, 2);
         assert_eq!(cache.funnel_largest_files[0].0, "/root/large.dat");
-        assert!(cache_meets_depth(&cache, UnclassifiedCoverageCacheDepth::FunnelSample));
-        assert!(!cache_meets_depth(&cache, UnclassifiedCoverageCacheDepth::Full));
+        assert!(cache_meets_depth(
+            &cache,
+            UnclassifiedCoverageCacheDepth::FunnelSample
+        ));
+        assert!(!cache_meets_depth(
+            &cache,
+            UnclassifiedCoverageCacheDepth::Full
+        ));
     }
 
     #[test]
@@ -480,8 +490,7 @@ mod tests {
         );
         let kb = kb_empty();
         let cache = build_unclassified_coverage_cache(&index, &kb, &[], &[]);
-        let plan =
-            build_ai_tree_plan_from_coverage_cache(&index, &kb, &[], &[], &cache);
+        let plan = build_ai_tree_plan_from_coverage_cache(&index, &kb, &[], &[], &cache);
         assert_eq!(plan.funnel_stats.tail_files, cache.funnel_stats.tail_files);
         assert_eq!(cache.total_unclassified, 1);
         assert_eq!(cache.funnel_largest_files.len(), 1);

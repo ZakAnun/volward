@@ -80,8 +80,7 @@ impl AiAnalysisResult {
     }
 
     pub fn exists(key: &str) -> bool {
-        !key.is_empty()
-            && (analysis_path(key).exists() || analysis_pb_path(key).exists())
+        !key.is_empty() && (analysis_path(key).exists() || analysis_pb_path(key).exists())
     }
 
     pub fn save_pb_for_key(key: &str, bytes: &[u8]) -> Result<(), String> {
@@ -94,17 +93,16 @@ impl AiAnalysisResult {
             e.to_string()
         })
     }
-
 }
 
 fn analysis_path(key: &str) -> PathBuf {
-    crate::scan::default_data_dir()
+    crate::data_paths::default_data_dir()
         .join("ai_analysis")
         .join(format!("{key}.json"))
 }
 
 fn analysis_pb_path(key: &str) -> PathBuf {
-    crate::scan::default_data_dir()
+    crate::data_paths::default_data_dir()
         .join("ai_analysis")
         .join(format!("{key}.pb"))
 }

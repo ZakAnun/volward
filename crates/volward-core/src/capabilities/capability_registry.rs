@@ -5,8 +5,8 @@ use std::sync::Arc;
 use serde::Serialize;
 
 use crate::{
-    AnalysisOptions, Capability, CapabilityAnalysisPhase, CapabilityAnalysisResult,
-    SnapshotIndex, CAPABILITY_SCHEMA_VERSION,
+    AnalysisOptions, Capability, CapabilityAnalysisPhase, CapabilityAnalysisResult, SnapshotIndex,
+    CAPABILITY_SCHEMA_VERSION,
 };
 
 /// Progress/cancellation view handed to analyzers for long-running work
@@ -101,12 +101,7 @@ impl CapabilityAnalysisError {
         snapshot_id: &str,
         message: impl Into<String>,
     ) -> Self {
-        Self::for_request(
-            "invalid_result",
-            message,
-            capability,
-            snapshot_id,
-        )
+        Self::for_request("invalid_result", message, capability, snapshot_id)
     }
 }
 
@@ -180,9 +175,8 @@ fn validate_result(
     capability: Capability,
     normalized_root: &str,
 ) -> Result<(), CapabilityAnalysisError> {
-    let invalid = |message| {
-        CapabilityAnalysisError::invalid_result(capability, snapshot_id, message)
-    };
+    let invalid =
+        |message| CapabilityAnalysisError::invalid_result(capability, snapshot_id, message);
     if result.schema_version != CAPABILITY_SCHEMA_VERSION {
         return Err(invalid(format!(
             "schema_version must be {CAPABILITY_SCHEMA_VERSION}, got {}",
@@ -254,8 +248,8 @@ mod tests {
     use crate::{
         AnalysisOptions, AnalysisSummary, Capability, CapabilityAnalysisError,
         CapabilityAnalysisResult, CapabilityAnalyzer, CapabilityLevel, CapabilityProgressSink,
-        CapabilityRegistry, DeletionPlan, NoopProgressSink, ScanStats, ScanTreeNode,
-        SnapshotIndex, StorageSnapshot, CAPABILITY_SCHEMA_VERSION,
+        CapabilityRegistry, DeletionPlan, NoopProgressSink, ScanStats, ScanTreeNode, SnapshotIndex,
+        StorageSnapshot, CAPABILITY_SCHEMA_VERSION,
     };
 
     struct FakeAnalyzer {
@@ -302,7 +296,10 @@ mod tests {
             )
             .expect("registered analyzer should run");
 
-        assert_eq!(observed_root.lock().unwrap().as_deref(), Some("/root/folder"));
+        assert_eq!(
+            observed_root.lock().unwrap().as_deref(),
+            Some("/root/folder")
+        );
         assert_eq!(analysis.root_path, "/root/folder");
     }
 

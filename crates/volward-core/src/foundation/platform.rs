@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use crate::manifest::DirFingerprint;
+use crate::fingerprint::DirFingerprint;
 use crate::model::{
     DeleteReport, PlatformCapabilities, RawFsEntry, ScanRoot, TrashEmptyReport, VolumeStats,
 };

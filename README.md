@@ -153,7 +153,7 @@ volward/
 ├── apps/volward/              # Flutter 桌面应用（见 apps/volward/README.md 模块表）
 ├── apps/website/              # 产品官网
 ├── crates/
-│   ├── volward-core/          # ScanOrchestrator、SnapshotIndex、分类、删除
+│   ├── volward-core/          # foundation/index/classification/scan/persistence/deletion/capabilities/ai 分域（保留公开路径）
 │   ├── volward-index-pb/      # index protobuf 编解码与原子写盘
 │   ├── volward-facade/        # VolwardEngine + C API
 │   ├── volward-ai/            # AI 协议与请求

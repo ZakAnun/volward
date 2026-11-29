@@ -1,9 +1,12 @@
+use crate::model::{EntryCategory, RiskLevel, SourceType, StorageEntry};
 use regex::Regex;
 use serde::Deserialize;
-use crate::model::{EntryCategory, RiskLevel, SourceType, StorageEntry};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Confidence { High, Medium }
+pub enum Confidence {
+    High,
+    Medium,
+}
 
 #[derive(Debug, Clone)]
 pub struct KnownSafeEntry {
@@ -37,7 +40,11 @@ impl KnownSafeEntry {
                 Confidence::High => RiskLevel::Low,
                 Confidence::Medium => RiskLevel::Medium,
             },
-            source_type: if is_dir { SourceType::Directory } else { SourceType::File },
+            source_type: if is_dir {
+                SourceType::Directory
+            } else {
+                SourceType::File
+            },
             deletable: self.deletable,
             reason: self.reason,
             modified_at_ms: None,
@@ -87,32 +94,35 @@ impl OsKnowledgeBase {
             "linux" => &file.linux,
             _ => return Ok(Self { rules: vec![] }),
         };
-        let rules = raw.iter().filter_map(|r| {
-            let re = Regex::new(&r.pattern).ok()?;
-            let category = match r.category.as_str() {
-                "BuildArtifact" => EntryCategory::BuildArtifact,
-                "Cache" => EntryCategory::Cache,
-                "Temp" => EntryCategory::Temp,
-                _ => return None,
-            };
-            let confidence = if r.confidence == "high" {
-                Confidence::High
-            } else {
-                Confidence::Medium
-            };
-            Some(CompiledRule {
-                re,
-                category,
-                confidence,
-                reason: r.reason.clone(),
-                deletable: r.deletable,
+        let rules = raw
+            .iter()
+            .filter_map(|r| {
+                let re = Regex::new(&r.pattern).ok()?;
+                let category = match r.category.as_str() {
+                    "BuildArtifact" => EntryCategory::BuildArtifact,
+                    "Cache" => EntryCategory::Cache,
+                    "Temp" => EntryCategory::Temp,
+                    _ => return None,
+                };
+                let confidence = if r.confidence == "high" {
+                    Confidence::High
+                } else {
+                    Confidence::Medium
+                };
+                Some(CompiledRule {
+                    re,
+                    category,
+                    confidence,
+                    reason: r.reason.clone(),
+                    deletable: r.deletable,
+                })
             })
-        }).collect();
+            .collect();
         Ok(Self { rules })
     }
 
     pub fn for_current_platform() -> Self {
-        let yaml = include_str!("../../../rules/os_knowledge.yaml");
+        let yaml = include_str!("../../../../rules/os_knowledge.yaml");
         let platform = if cfg!(target_os = "macos") {
             "macos"
         } else if cfg!(target_os = "windows") {
@@ -132,12 +142,15 @@ impl OsKnowledgeBase {
     }
 
     pub fn classify_path(&self, path: &str) -> Option<KnownSafeEntry> {
-        self.rules.iter().find(|r| r.re.is_match(path)).map(|r| KnownSafeEntry {
-            category: r.category,
-            confidence: r.confidence,
-            reason: r.reason.clone(),
-            deletable: r.deletable,
-        })
+        self.rules
+            .iter()
+            .find(|r| r.re.is_match(path))
+            .map(|r| KnownSafeEntry {
+                category: r.category,
+                confidence: r.confidence,
+                reason: r.reason.clone(),
+                deletable: r.deletable,
+            })
     }
 }
 
@@ -146,7 +159,7 @@ mod tests {
     use super::*;
     use crate::model::EntryCategory;
 
-    const YAML: &str = include_str!("../../../rules/os_knowledge.yaml");
+    const YAML: &str = include_str!("../../../../rules/os_knowledge.yaml");
 
     #[test]
     fn node_modules_matches_all_platforms() {
@@ -162,9 +175,7 @@ mod tests {
     #[test]
     fn documents_not_matched() {
         let kb = OsKnowledgeBase::from_yaml(YAML, "macos").unwrap();
-        assert!(kb
-            .classify_path("/Users/x/Documents/report.pdf")
-            .is_none());
+        assert!(kb.classify_path("/Users/x/Documents/report.pdf").is_none());
     }
 
     #[test]

@@ -378,7 +378,8 @@ temp_patterns: []
 
     #[test]
     fn desktop_yaml_rules_use_fast_path_for_unknown() {
-        let rules = DesktopRules::parse_yaml(include_str!("../../../rules/desktop.yaml")).unwrap();
+        let rules =
+            DesktopRules::parse_yaml(include_str!("../../../../rules/desktop.yaml")).unwrap();
         let c = Classifier::from_rules(&rules, &[]);
         assert!(!c.path_might_match_rules("/Users/x/Documents/report.txt"));
         assert!(c

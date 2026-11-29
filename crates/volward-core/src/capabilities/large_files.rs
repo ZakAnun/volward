@@ -184,7 +184,11 @@ fn direct_child_of(path: &str, root: &str) -> String {
         .map(|rest| rest.trim_start_matches('/'))
         .unwrap_or(path.as_str());
     if rest.is_empty() || !rest.contains('/') {
-        return if root.is_empty() { "/".to_string() } else { root.to_string() };
+        return if root.is_empty() {
+            "/".to_string()
+        } else {
+            root.to_string()
+        };
     }
     let child = rest.split('/').next().unwrap_or("");
     format!("{root}/{child}")
@@ -249,7 +253,10 @@ mod tests {
         assert_eq!(result.summary.review_count, 4);
         assert_eq!(result.summary.safe_count, 0);
         assert_eq!(result.summary.total_bytes, 435_000_000);
-        assert!(result.groups.iter().all(|group| group.group_path.starts_with("/root")));
+        assert!(result
+            .groups
+            .iter()
+            .all(|group| group.group_path.starts_with("/root")));
         assert!(result.groups.iter().all(|group| !group.items.is_empty()));
     }
 
@@ -298,7 +305,10 @@ mod tests {
             .expect("zip bucket group");
         assert_eq!(project_zip.items.len(), 2);
         assert_eq!(project_zip.title, "project · zip");
-        assert!(project_zip.items.iter().all(|item| item.reason == "large_file"));
+        assert!(project_zip
+            .items
+            .iter()
+            .all(|item| item.reason == "large_file"));
     }
 
     #[test]
@@ -347,7 +357,11 @@ mod tests {
         let result = analyze(&index, &AnalysisOptions::default());
         for group in &result.groups {
             let expected = (1..=2).contains(&group.items.len());
-            assert_eq!(group.default_expanded, expected, "group {}", group.group_path);
+            assert_eq!(
+                group.default_expanded, expected,
+                "group {}",
+                group.group_path
+            );
         }
     }
 }

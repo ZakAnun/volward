@@ -1,4 +1,9 @@
 use crate::ai_analysis::{compute_result_cache_key, AiAnalysisResult};
+pub use crate::cleanup_hint::AiCleanupHint;
+#[allow(unused_imports)]
+pub(crate) use crate::cleanup_hint::{
+    ai_cleanup_hint_for_path, ai_tool_group_root, AI_TOOL_APP_ROOT_PATTERNS, AI_TOOL_HIDDEN_MARKERS,
+};
 use crate::index::SnapshotIndex;
 use crate::model::{EntryCategory, ScanTreeNode, SourceType, StorageSnapshot};
 use crate::os_knowledge::{Confidence, OsKnowledgeBase};
@@ -19,62 +24,6 @@ pub const DEFAULT_PRECLASSIFIED_CAP: usize = 200;
 /// The model/UI list is still capped at [`DEFAULT_CANDIDATE_CAP`].
 pub const FUNNEL_UNCLASSIFIED_FILE_BUDGET: usize = 16_384;
 pub const AI_AGGREGATE_DELETE_TARGET_PREFIX: &str = "volward-ai-aggregate:v1:";
-
-/// App-specific AI tool roots used by `ai_cleanup_hint_for_path` and by the
-/// full-coverage group rule.
-pub(crate) const AI_TOOL_APP_ROOT_PATTERNS: &[&str] = &[
-    "/library/application support/cursor/",
-    "/library/application support/windsurf/",
-    "/library/application support/claude/",
-    "/library/application support/codex/",
-    "/library/caches/cursor/",
-    "/library/caches/windsurf/",
-    "/library/caches/claude/",
-    "/library/caches/codex/",
-    "/appdata/roaming/cursor/",
-    "/appdata/roaming/windsurf/",
-    "/appdata/roaming/claude/",
-    "/appdata/roaming/codex/",
-    "/appdata/local/cursor/",
-    "/appdata/local/windsurf/",
-    "/appdata/local/claude/",
-    "/appdata/local/codex/",
-    "/.config/cursor/",
-    "/.config/windsurf/",
-    "/.config/claude/",
-    "/.config/codex/",
-    "/.cache/cursor/",
-    "/.cache/windsurf/",
-    "/.cache/claude/",
-    "/.cache/codex/",
-];
-
-/// Hidden AI tool working directories; only meaningful together with a
-/// cache/temp segment (checked by `ai_cleanup_hint_for_path`).
-pub(crate) const AI_TOOL_HIDDEN_MARKERS: &[&str] =
-    &["/.cursor/", "/.claude/", "/.codex/", "/.windsurf/"];
-
-/// Returns the concrete tool root directory for `path` (for example
-/// `/Users/x/Library/Caches/Cursor`), so a whole tool cache tree folds into
-/// one group candidate. Case-insensitive; only ASCII case folding is used so
-/// byte indexes stay aligned with the original path.
-pub(crate) fn ai_tool_group_root(path: &str) -> Option<String> {
-    let normalized = path.replace('\\', "/");
-    let lower = normalized.to_ascii_lowercase();
-    let mut best_end = None;
-    for marker in AI_TOOL_APP_ROOT_PATTERNS
-        .iter()
-        .chain(AI_TOOL_HIDDEN_MARKERS.iter())
-    {
-        if let Some(idx) = lower.find(marker) {
-            let end = idx + marker.trim_end_matches('/').len();
-            if end < normalized.len() && best_end.is_none_or(|current: usize| end > current) {
-                best_end = Some(end);
-            }
-        }
-    }
-    best_end.map(|end| normalized[..end].to_string())
-}
 
 pub fn ai_aggregate_delete_target(path: &str) -> String {
     format!("{AI_AGGREGATE_DELETE_TARGET_PREFIX}{path}")
@@ -281,15 +230,17 @@ pub struct AiCandidateBuilder {
 /// Rough BYOK prompt size for one batched analyze call (paths + JSON overhead).
 pub fn estimate_candidate_input_tokens(candidates: &[AiCandidate]) -> usize {
     const BASE_PROMPT_TOKENS: usize = 320;
-    candidates.iter().fold(BASE_PROMPT_TOKENS, |total, candidate| {
-        let path_tokens = candidate.path.len().saturating_div(4).max(8);
-        let hint_tokens = candidate
-            .cleanup_hint
-            .as_deref()
-            .map(|hint| hint.len().saturating_div(4))
-            .unwrap_or(0);
-        total + 24 + path_tokens + hint_tokens
-    })
+    candidates
+        .iter()
+        .fold(BASE_PROMPT_TOKENS, |total, candidate| {
+            let path_tokens = candidate.path.len().saturating_div(4).max(8);
+            let hint_tokens = candidate
+                .cleanup_hint
+                .as_deref()
+                .map(|hint| hint.len().saturating_div(4))
+                .unwrap_or(0);
+            total + 24 + path_tokens + hint_tokens
+        })
 }
 
 pub fn estimate_byok_batch_input_tokens(candidates: &[AiCandidate]) -> usize {
@@ -455,8 +406,7 @@ impl AiCandidateBuilder {
         let candidates_total_before_cap = self.total_before_cap.unwrap_or(self.raw_unknown.len());
         let truncated = candidates_total_before_cap > self.raw_unknown.len();
         let estimated_input_tokens = estimate_byok_total_input_tokens(&self.raw_unknown);
-        let estimated_byok_batch_input_tokens =
-            estimate_byok_batch_input_tokens(&self.raw_unknown);
+        let estimated_byok_batch_input_tokens = estimate_byok_batch_input_tokens(&self.raw_unknown);
         AiCandidateSet {
             pre_classified: self.pre_classified,
             candidates: self.raw_unknown,
@@ -554,13 +504,6 @@ impl AiCandidateBuilder {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
-pub struct AiCleanupHint {
-    pub source: &'static str,
-    pub hint: &'static str,
-    pub retention_days: u32,
-}
-
 /// High-confidence cleanup hints are resolved locally (option A) and never sent to the model.
 pub fn hint_source_skips_ai(source: &str) -> bool {
     matches!(source, "system_temp" | "ai_tool_cache")
@@ -607,7 +550,9 @@ fn path_matches_generic_cache_or_temp(path: &str) -> bool {
 
 fn path_matches_common_regeneratable_build(path: &str) -> bool {
     let lower = path.replace('\\', "/").to_ascii_lowercase();
-    GENERIC_BUILD_MARKERS.iter().any(|marker| lower.contains(marker))
+    GENERIC_BUILD_MARKERS
+        .iter()
+        .any(|marker| lower.contains(marker))
 }
 
 pub(crate) fn path_under_indexed_prefix(path: &str, prefixes: &[String]) -> bool {
@@ -630,7 +575,11 @@ pub(crate) fn path_under_indexed_prefix(path: &str, prefixes: &[String]) -> bool
     })
 }
 
-pub(crate) fn pre_classified_from_kb(path: &str, size_bytes: u64, kb: &OsKnowledgeBase) -> Option<PreClassifiedEntry> {
+pub(crate) fn pre_classified_from_kb(
+    path: &str,
+    size_bytes: u64,
+    kb: &OsKnowledgeBase,
+) -> Option<PreClassifiedEntry> {
     let known = kb.classify_path(path)?;
     Some(PreClassifiedEntry {
         path: path.to_string(),
@@ -647,7 +596,11 @@ pub(crate) fn pre_classified_from_kb(path: &str, size_bytes: u64, kb: &OsKnowled
     })
 }
 
-pub(crate) fn pre_classified_from_hint(path: &str, size_bytes: u64, hint: AiCleanupHint) -> Option<PreClassifiedEntry> {
+pub(crate) fn pre_classified_from_hint(
+    path: &str,
+    size_bytes: u64,
+    hint: AiCleanupHint,
+) -> Option<PreClassifiedEntry> {
     if !hint_source_skips_ai(hint.source) {
         return None;
     }
@@ -667,7 +620,10 @@ pub(crate) fn pre_classified_from_hint(path: &str, size_bytes: u64, hint: AiClea
     })
 }
 
-pub(crate) fn pre_classified_from_heuristics(path: &str, size_bytes: u64) -> Option<PreClassifiedEntry> {
+pub(crate) fn pre_classified_from_heuristics(
+    path: &str,
+    size_bytes: u64,
+) -> Option<PreClassifiedEntry> {
     if path_matches_generic_cache_or_temp(path) {
         return Some(PreClassifiedEntry {
             path: path.to_string(),
@@ -675,7 +631,8 @@ pub(crate) fn pre_classified_from_heuristics(path: &str, size_bytes: u64) -> Opt
             is_dir: false,
             category: EntryCategory::Cache,
             confidence: "medium".to_string(),
-            reason: "Path matches cache or temp segment; safe to review locally without AI.".to_string(),
+            reason: "Path matches cache or temp segment; safe to review locally without AI."
+                .to_string(),
             deletable: true,
         });
     }
@@ -686,7 +643,8 @@ pub(crate) fn pre_classified_from_heuristics(path: &str, size_bytes: u64) -> Opt
             is_dir: false,
             category: EntryCategory::BuildArtifact,
             confidence: "high".to_string(),
-            reason: "Common regeneratable build or dependency output; excluded from AI analysis.".to_string(),
+            reason: "Common regeneratable build or dependency output; excluded from AI analysis."
+                .to_string(),
             deletable: true,
         });
     }
@@ -705,16 +663,15 @@ pub(crate) fn pre_classified_for_index_prefix_hit(
         is_dir: false,
         category: EntryCategory::BuildArtifact,
         confidence: "high".to_string(),
-        reason: "Under a locally classified cache, temp, or build path from scan index.".to_string(),
+        reason: "Under a locally classified cache, temp, or build path from scan index."
+            .to_string(),
         deletable: true,
     })
 }
 
 pub enum UnclassifiedAiRouting {
     Local(PreClassifiedEntry),
-    SendToAi {
-        cleanup_hint: Option<AiCleanupHint>,
-    },
+    SendToAi { cleanup_hint: Option<AiCleanupHint> },
 }
 
 /// Single gate for whether an unclassified file should be sent to the model.
@@ -724,96 +681,16 @@ pub fn resolve_unclassified_for_ai(
     kb: &OsKnowledgeBase,
     indexed_local_prefixes: &[String],
 ) -> UnclassifiedAiRouting {
-    let ctx = crate::coverage_funnel::CoverageFunnelContext::with_exclusion_prefixes(indexed_local_prefixes);
+    let ctx = crate::coverage_funnel::CoverageFunnelContext::with_exclusion_prefixes(
+        indexed_local_prefixes,
+    );
     crate::coverage_funnel::resolve_unclassified_for_coverage(path, size_bytes, kb, &ctx)
         .into_ai_routing(path, size_bytes)
 }
 
 /// Prefix paths from indexed Cache / Temp / BuildArtifact entries (scan Tier-1).
-pub fn indexed_local_exclusion_prefixes(
-    index: &crate::index::SnapshotIndex,
-) -> Vec<String> {
+pub fn indexed_local_exclusion_prefixes(index: &crate::index::SnapshotIndex) -> Vec<String> {
     crate::coverage_funnel::coverage_local_exclusion_prefixes(index)
-}
-
-pub(crate) fn ai_cleanup_hint_for_path(path: &str) -> Option<AiCleanupHint> {
-    let normalized = path.replace('\\', "/");
-    let lower = normalized.to_ascii_lowercase();
-    let file_name = lower.rsplit('/').next().unwrap_or(lower.as_str());
-
-    if lower.starts_with("/var/tmp/") {
-        return Some(AiCleanupHint {
-            source: "system_temp",
-            hint: "Persistent temp location; review files that have not been needed for about 30 days.",
-            retention_days: 30,
-        });
-    }
-    if lower.starts_with("/tmp/")
-        || lower.starts_with("/private/tmp/")
-        || lower.contains("/appdata/local/temp/")
-        || lower.contains("/windows/temp/")
-        || lower.contains("/private/var/folders/")
-    {
-        return Some(AiCleanupHint {
-            source: "system_temp",
-            hint: "Temporary location; many systems treat files older than about 10 days as stale.",
-            retention_days: 10,
-        });
-    }
-
-    let hidden_ai_tool = lower.contains("/.cursor/")
-        || lower.contains("/.windsurf/")
-        || lower.contains("/.claude/")
-        || lower.contains("/.codex/");
-    let known_ai_tool_app_root = AI_TOOL_APP_ROOT_PATTERNS
-        .iter()
-        .any(|root| lower.contains(root));
-    if (hidden_ai_tool || known_ai_tool_app_root)
-        && (lower.contains("/cache/")
-            || lower.contains("/caches/")
-            || lower.contains("/cacheddata/")
-            || lower.contains("/code cache/")
-            || lower.contains("/gpucache/")
-            || lower.contains("/logs/")
-            || lower.contains("/tmp/")
-            || lower.contains("/temp/"))
-    {
-        return Some(AiCleanupHint {
-            source: "ai_tool_cache",
-            hint: "Known AI/editor cache, log, or temp location; review items older than about 30 days.",
-            retention_days: 30,
-        });
-    }
-
-    let looks_ai_generated = lower.contains("ai-output")
-        || lower.contains("ai_output")
-        || lower.contains("ai-generated")
-        || lower.contains("ai_generated")
-        || lower.contains("generated-by-ai")
-        || lower.contains("llm-output")
-        || lower.contains("llm_cache")
-        || lower.contains("llm-cache")
-        || lower.contains("prompt-cache")
-        || lower.contains("chat-export")
-        || lower.contains("chat_export")
-        || lower.contains("claude-output")
-        || lower.contains("cursor-output")
-        || lower.contains("codex-output")
-        || lower.contains("/.cursor/rules/")
-        || lower.contains("/.windsurf/rules/")
-        || lower.contains("/.claude/tmp/")
-        || lower.contains("/.codex/tmp/");
-
-    if looks_ai_generated {
-        let retention_days = if file_name.ends_with(".md") { 90 } else { 30 };
-        return Some(AiCleanupHint {
-            source: "ai_generated_output",
-            hint: "AI-generated sidecar/output pattern; inspect before deleting because it may contain user-authored content.",
-            retention_days,
-        });
-    }
-
-    None
 }
 
 impl AiCandidateSet {
@@ -874,7 +751,7 @@ mod tests {
 
     #[test]
     fn node_modules_becomes_pre_classified_not_candidate() {
-        let yaml = include_str!("../../../rules/os_knowledge.yaml");
+        let yaml = include_str!("../../../../rules/os_knowledge.yaml");
         let kb = OsKnowledgeBase::from_yaml(yaml, "macos").unwrap();
         let tree = leaf("/Users/x/Projects/app/node_modules/lodash/index.js", 5000);
         let set = AiCandidateBuilder::from_tree(&tree, &HashSet::new(), &kb).build();
@@ -1041,8 +918,8 @@ mod tests {
         let files: Vec<(String, u64)> = (0..50)
             .map(|i| (format!("/Users/x/dir/file_{i}.dat"), 100))
             .collect();
-        let set = AiCandidateBuilder::from_unclassified_files(&files, &HashSet::new(), &kb, &[])
-            .build();
+        let set =
+            AiCandidateBuilder::from_unclassified_files(&files, &HashSet::new(), &kb, &[]).build();
         assert_eq!(set.candidates.len(), 50);
         let batch_only = estimate_byok_batch_input_tokens(&set.candidates);
         let total = estimate_byok_total_input_tokens(&set.candidates);
@@ -1112,16 +989,14 @@ mod tests {
             .build();
 
         assert!(set.pre_classified.len() >= 3);
-        assert!(
-            set.pre_classified
-                .iter()
-                .any(|entry| entry.path.contains("CachedData"))
-        );
-        assert!(
-            set.pre_classified
-                .iter()
-                .any(|entry| entry.path.contains("volward-ai"))
-        );
+        assert!(set
+            .pre_classified
+            .iter()
+            .any(|entry| entry.path.contains("CachedData")));
+        assert!(set
+            .pre_classified
+            .iter()
+            .any(|entry| entry.path.contains("volward-ai")));
         assert!(
             set.pre_classified
                 .iter()
@@ -1145,7 +1020,11 @@ mod tests {
             Some(90)
         );
         assert_eq!(
-            by_path.get("/Users/x/project/README.md").unwrap().cleanup_source, None,
+            by_path
+                .get("/Users/x/project/README.md")
+                .unwrap()
+                .cleanup_source,
+            None,
             "plain markdown documents must not be treated as AI output"
         );
         assert!(
@@ -1153,7 +1032,11 @@ mod tests {
             "codex log path still routed to AI"
         );
         assert_eq!(
-            by_path.get("/Users/x/Projects/codex/logs/app.log").unwrap().cleanup_source, None,
+            by_path
+                .get("/Users/x/Projects/codex/logs/app.log")
+                .unwrap()
+                .cleanup_source,
+            None,
             "ordinary project paths named after AI tools are not app cache roots"
         );
     }

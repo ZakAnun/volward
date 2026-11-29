@@ -91,10 +91,7 @@ impl DeleteOrchestrator {
         if dry_run {
             return Ok(DeleteReport {
                 deleted_count: validated.len(),
-                failed_paths: blocked_paths
-                    .into_iter()
-                    .chain(failed_paths)
-                    .collect(),
+                failed_paths: blocked_paths.into_iter().chain(failed_paths).collect(),
                 freed_bytes,
             });
         }
@@ -160,10 +157,7 @@ fn revalidate(path: &str, expected_size: u64, root: Option<&str>) -> Result<(), 
     let metadata = std::fs::metadata(path).map_err(|error| format!("missing:{error}"))?;
     // Sizes recorded in snapshots are physical allocated bytes (du
     // semantics), not logical lengths — compare like for like.
-    if !metadata.is_dir()
-        && expected_size > 0
-        && allocated_file_size(&metadata) != expected_size
-    {
+    if !metadata.is_dir() && expected_size > 0 && allocated_file_size(&metadata) != expected_size {
         return Err(format!(
             "size_changed:expected {} got {}",
             expected_size,
@@ -171,8 +165,8 @@ fn revalidate(path: &str, expected_size: u64, root: Option<&str>) -> Result<(), 
         ));
     }
     if let Some(root) = root {
-        let canonical = std::fs::canonicalize(path)
-            .map_err(|error| format!("unresolvable:{error}"))?;
+        let canonical =
+            std::fs::canonicalize(path).map_err(|error| format!("unresolvable:{error}"))?;
         let canonical_root =
             std::fs::canonicalize(root).map_err(|error| format!("unresolvable_root:{error}"))?;
         if !canonical.starts_with(&canonical_root) {
@@ -307,21 +301,24 @@ mod tests {
                 is_dir: true,
                 size_bytes: cache_bytes + movie_bytes,
                 entry_id: None,
-                children: vec![ScanTreeNode {
-                    name: "cache.bin".to_string(),
-                    path: format!("{root}/cache.bin"),
-                    is_dir: false,
-                    size_bytes: cache_bytes,
-                    entry_id: Some("e1".to_string()),
-                    children: vec![],
-                }, ScanTreeNode {
-                    name: "movie.mov".to_string(),
-                    path: format!("{root}/movie.mov"),
-                    is_dir: false,
-                    size_bytes: movie_bytes,
-                    entry_id: Some("e3".to_string()),
-                    children: vec![],
-                }],
+                children: vec![
+                    ScanTreeNode {
+                        name: "cache.bin".to_string(),
+                        path: format!("{root}/cache.bin"),
+                        is_dir: false,
+                        size_bytes: cache_bytes,
+                        entry_id: Some("e1".to_string()),
+                        children: vec![],
+                    },
+                    ScanTreeNode {
+                        name: "movie.mov".to_string(),
+                        path: format!("{root}/movie.mov"),
+                        is_dir: false,
+                        size_bytes: movie_bytes,
+                        entry_id: Some("e3".to_string()),
+                        children: vec![],
+                    },
+                ],
             },
             stats: ScanStats {
                 paths_seen: 2,
@@ -451,7 +448,10 @@ mod tests {
 
         let report = DeleteOrchestrator::delete_explicit_paths(
             vec![
-                (stable.to_string_lossy().to_string(), written_allocated(&stable)),
+                (
+                    stable.to_string_lossy().to_string(),
+                    written_allocated(&stable),
+                ),
                 (
                     changed.to_string_lossy().to_string(),
                     changed_scan_time_bytes,
@@ -465,18 +465,14 @@ mod tests {
         .unwrap();
 
         assert_eq!(report.deleted_count, 1, "only the unchanged file counts");
-        assert!(
-            report
-                .failed_paths
-                .iter()
-                .any(|failed| failed.contains("size_changed"))
-        );
-        assert!(
-            report
-                .failed_paths
-                .iter()
-                .any(|failed| failed.contains("missing"))
-        );
+        assert!(report
+            .failed_paths
+            .iter()
+            .any(|failed| failed.contains("size_changed")));
+        assert!(report
+            .failed_paths
+            .iter()
+            .any(|failed| failed.contains("missing")));
         assert!(platform.trashed.lock().unwrap().is_empty());
     }
 
@@ -500,7 +496,10 @@ mod tests {
         )
         .unwrap();
         assert_eq!(report.deleted_count, 0);
-        assert!(report.failed_paths.iter().any(|f| f.contains("outside_root")));
+        assert!(report
+            .failed_paths
+            .iter()
+            .any(|f| f.contains("outside_root")));
 
         #[cfg(unix)]
         {
@@ -514,7 +513,10 @@ mod tests {
             )
             .unwrap();
             assert_eq!(report.deleted_count, 0);
-            assert!(report.failed_paths.iter().any(|f| f.contains("outside_root")));
+            assert!(report
+                .failed_paths
+                .iter()
+                .any(|f| f.contains("outside_root")));
         }
     }
 

@@ -1,3 +1,7 @@
+use crate::data_paths::default_cache_dir;
+pub use crate::data_paths::default_data_dir;
+#[cfg(test)]
+use crate::data_paths::{default_cache_dir_from_env, CachePlatform};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
@@ -773,88 +777,6 @@ fn is_windows_drive_root(path: &str) -> bool {
     bytes.len() == 3 && bytes[1] == b':' && bytes[2] == b'/' && bytes[0].is_ascii_alphabetic()
 }
 
-#[derive(Clone, Copy)]
-#[allow(dead_code)] // Variants are constructed per-target via cfg; unit tests cover all arms.
-enum CachePlatform {
-    Macos,
-    Windows,
-    Linux,
-    Other,
-}
-
-#[cfg(target_os = "macos")]
-fn cache_platform() -> CachePlatform {
-    CachePlatform::Macos
-}
-
-#[cfg(windows)]
-fn cache_platform() -> CachePlatform {
-    CachePlatform::Windows
-}
-
-#[cfg(target_os = "linux")]
-fn cache_platform() -> CachePlatform {
-    CachePlatform::Linux
-}
-
-#[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
-fn cache_platform() -> CachePlatform {
-    CachePlatform::Other
-}
-
-fn default_cache_dir_from_env(
-    platform: CachePlatform,
-    get_env: impl Fn(&str) -> Option<PathBuf>,
-    temp_dir: PathBuf,
-) -> PathBuf {
-    if let Some(dir) = get_env("VOLWARD_CACHE_DIR") {
-        return dir;
-    }
-
-    match platform {
-        CachePlatform::Macos => {
-            if let Some(home) = get_env("HOME") {
-                return home.join("Library/Application Support/Volward");
-            }
-        }
-        CachePlatform::Windows => {
-            if let Some(app_data) = get_env("APPDATA") {
-                return app_data.join("Volward");
-            }
-            if let Some(local_app_data) = get_env("LOCALAPPDATA") {
-                return local_app_data.join("Volward");
-            }
-            if let Some(profile) = get_env("USERPROFILE") {
-                return profile.join("AppData").join("Roaming").join("Volward");
-            }
-        }
-        CachePlatform::Linux => {
-            if let Some(xdg_data_home) = get_env("XDG_DATA_HOME") {
-                return xdg_data_home.join("volward");
-            }
-            if let Some(home) = get_env("HOME") {
-                return home.join(".local/share/volward");
-            }
-        }
-        CachePlatform::Other => {}
-    }
-
-    temp_dir.join("volward")
-}
-
-/// Public accessor for the Volward data directory (respects `VOLWARD_CACHE_DIR`).
-pub fn default_data_dir() -> std::path::PathBuf {
-    default_cache_dir()
-}
-
-fn default_cache_dir() -> PathBuf {
-    default_cache_dir_from_env(
-        cache_platform(),
-        |key| std::env::var_os(key).map(PathBuf::from),
-        std::env::temp_dir(),
-    )
-}
-
 fn unix_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -899,7 +821,7 @@ mod tests {
     #[test]
     fn tier2_classifies_node_modules_when_tier1_misses() {
         let classifier = Classifier::default();
-        let yaml = include_str!("../../../rules/os_knowledge.yaml");
+        let yaml = include_str!("../../../../rules/os_knowledge.yaml");
         let kb = OsKnowledgeBase::from_yaml(yaml, "macos").unwrap();
         let path = "/Users/x/Projects/app/node_modules/lodash/index.js";
         assert!(classifier.classify_path(path, 10, false, "j").is_none());

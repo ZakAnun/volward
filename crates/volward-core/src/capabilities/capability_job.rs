@@ -3,11 +3,10 @@ use std::sync::{Arc, Mutex};
 
 use serde::Serialize;
 
-use crate::{
-    Capability, CapabilityAnalysisPhase, CapabilityAnalysisProgress,
-    CapabilityAnalysisResult,
-};
 use crate::capability_registry::CapabilityProgressSink;
+use crate::{
+    Capability, CapabilityAnalysisPhase, CapabilityAnalysisProgress, CapabilityAnalysisResult,
+};
 
 /// Upper bound on retained job records; terminal jobs beyond this are evicted
 /// oldest-first so a long-lived session never grows without bound.
@@ -172,7 +171,11 @@ impl CapabilityJobStore {
 
     pub fn status(&self, job_id: &str) -> Option<CapabilityJobStatus> {
         let handle = self.jobs.lock().ok()?.get(job_id).cloned()?;
-        handle.record.lock().ok().map(|record| record.status.clone())
+        handle
+            .record
+            .lock()
+            .ok()
+            .map(|record| record.status.clone())
     }
 
     pub fn cancel(&self, job_id: &str) -> bool {
@@ -189,11 +192,7 @@ impl CapabilityJobStore {
         self.jobs
             .lock()
             .ok()
-            .map(|jobs| {
-                jobs.values()
-                    .filter(|job| !job.is_terminal())
-                    .count()
-            })
+            .map(|jobs| jobs.values().filter(|job| !job.is_terminal()).count())
             .unwrap_or(0)
     }
 
@@ -222,9 +221,7 @@ impl CapabilityJobStore {
 
 #[cfg(test)]
 mod tests {
-    use crate::{
-        Capability, CapabilityAnalysisPhase, CapabilityJobStore, MAX_CAPABILITY_JOBS,
-    };
+    use crate::{Capability, CapabilityAnalysisPhase, CapabilityJobStore, MAX_CAPABILITY_JOBS};
 
     #[test]
     fn job_tracks_progress_through_completion() {
@@ -245,7 +242,10 @@ mod tests {
         assert_eq!(hashing.progress.phase, CapabilityAnalysisPhase::Hashing);
         assert_eq!(hashing.progress.processed, 3);
         assert_eq!(hashing.progress.total, 10);
-        assert_eq!(hashing.progress.current_path.as_deref(), Some("/root/a.bin"));
+        assert_eq!(
+            hashing.progress.current_path.as_deref(),
+            Some("/root/a.bin")
+        );
 
         job.complete(None);
         let completed = jobs.status(job.job_id()).expect("completed status");

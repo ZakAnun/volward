@@ -298,7 +298,11 @@ fn direct_child_of(path: &str, root: &str) -> String {
         .map(|rest| rest.trim_start_matches('/'))
         .unwrap_or(path.as_str());
     if rest.is_empty() || !rest.contains('/') {
-        return if root.is_empty() { "/".to_string() } else { root.to_string() };
+        return if root.is_empty() {
+            "/".to_string()
+        } else {
+            root.to_string()
+        };
     }
     let child = rest.split('/').next().unwrap_or("");
     format!("{root}/{child}")

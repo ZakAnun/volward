@@ -1,9 +1,9 @@
-use volward_core::{
-    classify_directory_role, CapabilityLevel, DirectoryRole, EntryCategory, PRUNED_VCS, RiskLevel,
-    ScanStats, ScanTreeNode, SnapshotIndex, SnapshotIndexBuilder, SourceType, StorageEntry,
-    StorageSnapshot,
-};
 use volward_core::model::ScanStats as IndexScanStats;
+use volward_core::{
+    classify_directory_role, CapabilityLevel, DirectoryRole, EntryCategory, RiskLevel, ScanStats,
+    ScanTreeNode, SnapshotIndex, SnapshotIndexBuilder, SourceType, StorageEntry, StorageSnapshot,
+    PRUNED_VCS,
+};
 
 fn sample_snapshot() -> StorageSnapshot {
     StorageSnapshot {

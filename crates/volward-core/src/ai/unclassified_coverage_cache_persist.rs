@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use crate::coverage_funnel::{CoverageFunnelContextMap, CoverageFunnelStats};
-use crate::scan::default_data_dir;
+use crate::data_paths::default_data_dir;
 
 pub const COVERAGE_CACHE_FILE_MAGIC: [u8; 4] = *b"VWCC";
 pub const COVERAGE_CACHE_FILE_VERSION: u32 = 1;

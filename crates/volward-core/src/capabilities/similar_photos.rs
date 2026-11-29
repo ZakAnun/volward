@@ -1,9 +1,9 @@
 use std::path::Path;
 
 use crate::capability::{
-    group_items_by_direct_child, paginate_items, AnalysisConfidence, AnalysisItem,
-    AnalysisOptions, AnalysisPreview, AnalysisSummary, Capability, CapabilityAnalysisResult,
-    CapabilityLevel, DeletionPlan, Recommendation, SimilarityPreset,
+    group_items_by_direct_child, paginate_items, AnalysisConfidence, AnalysisItem, AnalysisOptions,
+    AnalysisPreview, AnalysisSummary, Capability, CapabilityAnalysisResult, CapabilityLevel,
+    DeletionPlan, Recommendation, SimilarityPreset,
 };
 use crate::capability_registry::{
     CapabilityAnalysisError, CapabilityAnalyzer, CapabilityProgressSink,
@@ -17,9 +17,7 @@ const PHOTO_PRESET_VERSION: u32 = 1;
 /// Upper bound on decoded pixels (24 MP ≈ 72 MB RGB) so decode memory stays
 /// bounded; larger images are surfaced as review-only rather than decoded.
 const MAX_DECODE_PIXELS: u64 = 24_000_000;
-const IMAGE_EXTENSIONS: [&str; 8] = [
-    "jpg", "jpeg", "png", "gif", "webp", "bmp", "tif", "tiff",
-];
+const IMAGE_EXTENSIONS: [&str; 8] = ["jpg", "jpeg", "png", "gif", "webp", "bmp", "tif", "tiff"];
 /// 8x8 grayscale average hash.
 const AHASH_SIZE: u32 = 8;
 /// 4 bins per RGB channel → 64-dim normalized color histogram.
@@ -42,7 +40,12 @@ struct PhotoSignature {
 enum PhotoRead {
     Signature(Box<PhotoSignature>),
     /// Decode failure / unsupported / oversized — review-only, never a target.
-    ReviewOnly { path: String, size_bytes: u64, modified_at_ms: Option<i64>, reason: String },
+    ReviewOnly {
+        path: String,
+        size_bytes: u64,
+        modified_at_ms: Option<i64>,
+        reason: String,
+    },
 }
 
 /// Similar-photo analysis: decode → downscale → average hash + color
@@ -111,8 +114,13 @@ impl CapabilityAnalyzer for SimilarPhotoAnalyzer {
                     Some(record.path.clone()),
                 );
                 match read_photo(&record.path) {
-    PhotoRead::Signature(signature) => photos.push(*signature),
-                    PhotoRead::ReviewOnly { path, size_bytes, modified_at_ms, reason } => {
+                    PhotoRead::Signature(signature) => photos.push(*signature),
+                    PhotoRead::ReviewOnly {
+                        path,
+                        size_bytes,
+                        modified_at_ms,
+                        reason,
+                    } => {
                         review_only.push(review_item(&path, size_bytes, modified_at_ms, &reason));
                     }
                 }
@@ -265,9 +273,7 @@ fn file_size(path: &str) -> u64 {
 fn average_hash(thumbnail: &image::RgbImage) -> u64 {
     let pixels: Vec<f64> = thumbnail
         .pixels()
-        .map(|pixel| {
-            (pixel[0] as f64 + pixel[1] as f64 + pixel[2] as f64) / 3.0
-        })
+        .map(|pixel| (pixel[0] as f64 + pixel[1] as f64 + pixel[2] as f64) / 3.0)
         .collect();
     let mean = pixels.iter().sum::<f64>() / pixels.len().max(1) as f64;
     let mut hash = 0u64;
@@ -332,10 +338,7 @@ fn is_solid(histogram: &[u32; HIST_DIM]) -> bool {
     total > 0 && *histogram.iter().max().unwrap() as f64 / total as f64 >= 0.95
 }
 
-fn group_photos(
-    photos: &[PhotoSignature],
-    preset: SimilarityPreset,
-) -> Vec<Vec<PhotoSignature>> {
+fn group_photos(photos: &[PhotoSignature], preset: SimilarityPreset) -> Vec<Vec<PhotoSignature>> {
     let mut groups: Vec<Vec<PhotoSignature>> = Vec::new();
     let mut assigned = vec![false; photos.len()];
     for index in 0..photos.len() {
@@ -417,7 +420,12 @@ fn similar_item(photo: PhotoSignature, preset: SimilarityPreset, keep: bool) -> 
     }
 }
 
-fn review_item(path: &str, size_bytes: u64, modified_at_ms: Option<i64>, reason: &str) -> AnalysisItem {
+fn review_item(
+    path: &str,
+    size_bytes: u64,
+    modified_at_ms: Option<i64>,
+    reason: &str,
+) -> AnalysisItem {
     AnalysisItem {
         id: path.to_string(),
         path: path.to_string(),
@@ -527,12 +535,11 @@ mod tests {
         let original = gradient(64, 64);
         let exact = save_png(&temp, "one/exact.png", &original);
         let copy = save_png(&temp, "one/copy.png", &original);
-        let resized = save_png(&temp, "two/resized.png", &imageops::resize(
-            &original,
-            32,
-            32,
-            imageops::FilterType::Triangle,
-        ));
+        let resized = save_png(
+            &temp,
+            "two/resized.png",
+            &imageops::resize(&original, 32, 32, imageops::FilterType::Triangle),
+        );
         let rotated = save_png(&temp, "three/rotated.png", &imageops::rotate90(&original));
         let index = index_for(&root, &[exact, copy, resized, rotated]);
 
@@ -554,7 +561,10 @@ mod tests {
 
         let result = analyze(&index, &root, SimilarityPreset::Strict);
 
-        assert_eq!(result.summary.item_count, 0, "unrelated photos must not group");
+        assert_eq!(
+            result.summary.item_count, 0,
+            "unrelated photos must not group"
+        );
     }
 
     #[test]
@@ -590,12 +600,10 @@ mod tests {
             .expect("corrupt file must appear as review-only");
         assert_eq!(corrupt_item.recommendation, Recommendation::ReviewNeeded);
         assert_eq!(corrupt_item.delete_target, None);
-        assert!(
-            corrupt_item
-                .evidence
-                .iter()
-                .any(|evidence| evidence.starts_with("decode_failure:"))
-        );
+        assert!(corrupt_item
+            .evidence
+            .iter()
+            .any(|evidence| evidence.starts_with("decode_failure:")));
         assert_eq!(result.deletion_plan.target_count, 0);
     }
 
@@ -609,7 +617,8 @@ mod tests {
                 _processed: u64,
                 _total: u64,
                 _current_path: Option<String>,
-            ) {}
+            ) {
+            }
 
             fn is_cancelled(&self) -> bool {
                 true
@@ -670,6 +679,9 @@ mod tests {
             .unwrap();
         assert_eq!(second.summary.item_count, 1);
         assert!(!second.summary.truncated);
-        assert_ne!(first.groups[0].items[0].path, second.groups[0].items[0].path);
+        assert_ne!(
+            first.groups[0].items[0].path,
+            second.groups[0].items[0].path
+        );
     }
 }

@@ -1,3 +1,4 @@
+pub use crate::fingerprint::DirFingerprint;
 use std::collections::HashMap;
 use std::fs::File;
 use std::hash::{Hash, Hasher};
@@ -39,23 +40,6 @@ fn decode_index_pb(bytes: &[u8]) -> Result<SnapshotIndex, String> {
     INDEX_PB_DECODER
         .get()
         .ok_or_else(|| "SnapshotIndex PB decoder not registered".to_string())?(bytes)
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct DirFingerprint {
-    pub mtime_secs: i64,
-    pub children_count: u32,
-    /// Latest modification time among immediate children (files + dirs).
-    #[serde(default)]
-    pub max_child_mtime_secs: i64,
-}
-
-impl DirFingerprint {
-    pub fn matches(&self, other: &Self) -> bool {
-        self.mtime_secs == other.mtime_secs
-            && self.children_count == other.children_count
-            && self.max_child_mtime_secs == other.max_child_mtime_secs
-    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

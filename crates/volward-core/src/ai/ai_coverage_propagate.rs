@@ -117,7 +117,10 @@ impl DirPropagation {
         }
         let (verdict, reason) = match verdict {
             "safe_to_remove"
-                if matches!(role, DirectoryRole::ProjectRoot | DirectoryRole::ProjectLike) =>
+                if matches!(
+                    role,
+                    DirectoryRole::ProjectRoot | DirectoryRole::ProjectLike
+                ) =>
             {
                 return None;
             }
@@ -181,13 +184,13 @@ mod tests {
         );
 
         let paths: Vec<&str> = verdicts.iter().map(|v| v.path.as_str()).collect();
-        assert_eq!(paths, vec!["/root/storage/a.dat", "/root/storage/nested/b.dat"]);
+        assert_eq!(
+            paths,
+            vec!["/root/storage/a.dat", "/root/storage/nested/b.dat"]
+        );
         assert!(verdicts.iter().all(|v| v.verdict == "safe_to_remove"));
         assert!(verdicts.iter().all(|v| v.confidence == "high"));
-        assert_eq!(
-            verdicts[0].coverage_source,
-            "dir_propagate:/root/storage"
-        );
+        assert_eq!(verdicts[0].coverage_source, "dir_propagate:/root/storage");
     }
 
     #[test]
@@ -229,7 +232,11 @@ mod tests {
         assert_eq!(verdicts[0].verdict, "keep");
     }
 
-    fn classified_entry(path: &str, size: u64, category: crate::model::EntryCategory) -> crate::model::StorageEntry {
+    fn classified_entry(
+        path: &str,
+        size: u64,
+        category: crate::model::EntryCategory,
+    ) -> crate::model::StorageEntry {
         crate::model::StorageEntry {
             id: format!("id:{path}"),
             display_name: path.rsplit('/').next().unwrap_or(path).to_string(),
@@ -288,7 +295,10 @@ mod tests {
         );
 
         let paths: Vec<&str> = verdicts.iter().map(|v| v.path.as_str()).collect();
-        assert_eq!(paths, vec!["/root/storage/a.dat", "/root/storage/deep/x/y/b.dat"]);
+        assert_eq!(
+            paths,
+            vec!["/root/storage/a.dat", "/root/storage/deep/x/y/b.dat"]
+        );
         assert_eq!(verdicts[0].coverage_source, "dir_propagate:/root/storage");
     }
 
@@ -300,7 +310,13 @@ mod tests {
         builder.record_file_size("/root/proj/c.rs", 1);
         let index = finish(builder);
 
-        let expected = apply_dir_verdict(&index, "/root/cache", "safe_to_remove", "high", DirectoryRole::CacheLike);
+        let expected = apply_dir_verdict(
+            &index,
+            "/root/cache",
+            "safe_to_remove",
+            "high",
+            DirectoryRole::CacheLike,
+        );
         let mut buf = Vec::new();
         let n = write_dir_verdict_jsonl(
             &index,
@@ -319,13 +335,22 @@ mod tests {
             .map(|line| serde_json::from_str(line).unwrap())
             .collect();
         rows.sort_by(|a, b| a["path"].as_str().cmp(&b["path"].as_str()));
-        let expected: Vec<serde_json::Value> =
-            expected.iter().map(|v| serde_json::to_value(v).unwrap()).collect();
+        let expected: Vec<serde_json::Value> = expected
+            .iter()
+            .map(|v| serde_json::to_value(v).unwrap())
+            .collect();
         assert_eq!(rows, expected);
 
         let mut none = Vec::new();
-        let n = write_dir_verdict_jsonl(&index, "/root/proj", "safe_to_remove", "high", DirectoryRole::ProjectRoot, &mut none)
-            .unwrap();
+        let n = write_dir_verdict_jsonl(
+            &index,
+            "/root/proj",
+            "safe_to_remove",
+            "high",
+            DirectoryRole::ProjectRoot,
+            &mut none,
+        )
+        .unwrap();
         assert_eq!(n, 0);
         assert!(none.is_empty());
     }
@@ -337,17 +362,25 @@ mod tests {
         let mut builder = SnapshotIndexBuilder::new("/root");
         for d in 0..6 {
             for f in 0..5 {
-                builder.record_file_size(&format!("/root/d{d}/s{}/f{f}.bin", f % 2), (d * 10 + f) as u64);
+                builder.record_file_size(
+                    &format!("/root/d{d}/s{}/f{f}.bin", f % 2),
+                    (d * 10 + f) as u64,
+                );
             }
         }
-        builder.insert_entry(classified_entry("/root/d1/s0/indexed.js", 9, EntryCategory::BuildArtifact));
+        builder.insert_entry(classified_entry(
+            "/root/d1/s0/indexed.js",
+            9,
+            EntryCategory::BuildArtifact,
+        ));
         let index = finish(builder);
 
         for dir in ["/root/d1", "/root/d1/s0", "/root/d3/s1", "/root"] {
-            let got: Vec<String> = apply_dir_verdict(&index, dir, "keep", "high", DirectoryRole::Unknown)
-                .into_iter()
-                .map(|v| v.path)
-                .collect();
+            let got: Vec<String> =
+                apply_dir_verdict(&index, dir, "keep", "high", DirectoryRole::Unknown)
+                    .into_iter()
+                    .map(|v| v.path)
+                    .collect();
             let mut expected: Vec<String> = index
                 .unclassified_files()
                 .into_iter()

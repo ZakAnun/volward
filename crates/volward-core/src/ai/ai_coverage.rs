@@ -2,10 +2,10 @@ use std::collections::HashMap;
 
 use serde::Serialize;
 
-use crate::ai_coverage_propagate::CoverageLocalVerdict;
 use crate::ai_candidates::{
     indexed_local_exclusion_prefixes, resolve_unclassified_for_ai, UnclassifiedAiRouting,
 };
+use crate::ai_coverage_propagate::CoverageLocalVerdict;
 use crate::coverage_funnel::CoverageFunnelStats;
 use crate::index::SnapshotIndex;
 use crate::model::ScanStats;
@@ -215,8 +215,7 @@ pub fn build_ai_coverage_plan(index: &SnapshotIndex, kb: &OsKnowledgeBase) -> Ai
     let mut group_sizes: HashMap<String, u64> = HashMap::new();
     let mut group_counts: HashMap<String, u64> = HashMap::new();
     let mut group_hints: HashMap<String, crate::ai_candidates::AiCleanupHint> = HashMap::new();
-    let mut file_rows: Vec<(String, u64, Option<crate::ai_candidates::AiCleanupHint>)> =
-        Vec::new();
+    let mut file_rows: Vec<(String, u64, Option<crate::ai_candidates::AiCleanupHint>)> = Vec::new();
     let mut pre_classified_count = 0u64;
 
     for (path, size_bytes) in index.unclassified_files() {
@@ -404,7 +403,7 @@ mod tests {
     #[test]
     fn plan_skips_kb_preclassified_files_and_counts_them() {
         let root = "/Users/x";
-        let yaml = include_str!("../../../rules/os_knowledge.yaml");
+        let yaml = include_str!("../../../../rules/os_knowledge.yaml");
         let kb = OsKnowledgeBase::from_yaml(yaml, "macos").unwrap();
         let files = [
             ("/Users/x/project/node_modules/lodash/index.js", 5000u64),
@@ -521,9 +520,7 @@ mod tests {
             Some("/private/var/folders/ab/cd/T/app".to_string())
         );
         assert_eq!(
-            group_key_for_path(
-                "/Users/x/Library/Application Support/Cursor/CachedData/blob"
-            ),
+            group_key_for_path("/Users/x/Library/Application Support/Cursor/CachedData/blob"),
             Some("/Users/x/Library/Application Support/Cursor".to_string())
         );
         assert_eq!(
