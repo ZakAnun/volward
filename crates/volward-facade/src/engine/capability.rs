@@ -207,5 +207,4 @@ impl VolwardEngine {
     pub fn cancel_capability_analysis(&self, job_id: &str) -> bool {
         self.capability_jobs.cancel(job_id)
     }
-
 }

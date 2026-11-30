@@ -212,5 +212,4 @@ impl VolwardEngine {
             .map_err(|e| format!("error:flush index: {e}"))?;
         Ok(index.snapshot_id)
     }
-
 }

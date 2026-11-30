@@ -18,10 +18,7 @@ pub fn split_tree_batches(items: Vec<AnalyzeTreeNode>) -> Vec<Vec<AnalyzeTreeNod
     if items.is_empty() {
         return vec![];
     }
-    items
-        .chunks(TREE_BATCH_SIZE)
-        .map(|c| c.to_vec())
-        .collect()
+    items.chunks(TREE_BATCH_SIZE).map(|c| c.to_vec()).collect()
 }
 
 /// Build DeepSeek Chat Completions request body for one batch.
@@ -263,7 +260,10 @@ mod tests {
         let body = build_conclusion_synthesis_body(r#"{"schema_version":2}"#);
         assert!(body.contains("schema_version"));
         assert!(body.contains(
-            &CONCLUSION_SYNTHESIS_PROMPT.chars().take(20).collect::<String>()
+            &CONCLUSION_SYNTHESIS_PROMPT
+                .chars()
+                .take(20)
+                .collect::<String>()
         ));
     }
 }

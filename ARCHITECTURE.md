@@ -113,4 +113,4 @@ EngineHost and NativeEngineLifetime provide ownership/lease mechanisms. Candidat
 
 Current verification: full Flutter tests (1287 passed, seven skipped), Flutter analyze and stable format checks; Dart boundary/checker fixtures; Rust workspace tests (368 passed, two ignored), including legacy index persistence, capability/facade and public module-path compatibility. Native library rebuild and controlled fixture smoke are verified separately. GUI, installed/signed packages, real purchases/upstream AI, execution on other operating systems and missing-optional-symbol libraries are not covered by these local checks. The seven skipped Flutter cases are retained as skipped, not counted as runtime verification.
 
-Workspace-wide Rust formatting already failed before R5 in unrelated crates. The changed core subtree is formatted; this migration does not reformat unrelated platform/server/AI crate files to hide that baseline.
+The workspace-wide Rust formatting drift observed before R5 was corrected in a separate formatting-only follow-up on 2026-11-30. `cargo fmt --all -- --check` now passes across the workspace.

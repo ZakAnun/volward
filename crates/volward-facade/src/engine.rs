@@ -1820,10 +1820,7 @@ mod tests {
         );
         let scope_parsed: serde_json::Value = serde_json::from_str(&scope_page).unwrap();
         assert_eq!(scope_parsed["snapshot_id"], "tree-coverage-snap");
-        assert_eq!(
-            scope_parsed["fingerprint"],
-            parsed["scope_fingerprint"],
-        );
+        assert_eq!(scope_parsed["fingerprint"], parsed["scope_fingerprint"],);
         assert_eq!(scope_parsed["rows"].as_array().unwrap().len(), 1);
         assert!(scope_parsed["next_cursor"].as_u64().is_some());
 

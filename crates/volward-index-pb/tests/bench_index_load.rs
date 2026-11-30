@@ -9,9 +9,7 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use volward_core::index::SnapshotIndexBuilder;
-use volward_core::model::{
-    EntryCategory, RiskLevel, ScanStats, SourceType, StorageEntry,
-};
+use volward_core::model::{EntryCategory, RiskLevel, ScanStats, SourceType, StorageEntry};
 use volward_core::SnapshotIndex;
 use volward_index_pb::{decode_snapshot_index, encode_snapshot_index};
 
@@ -140,8 +138,7 @@ fn print_bench_report(
     let json_read_ms = per_iter_ms(json.read_elapsed, iterations);
     let pb_write_ms = per_iter_ms(pb.write_elapsed, iterations);
     let pb_read_ms = per_iter_ms(pb.read_elapsed, iterations);
-    let size_reduction_pct =
-        (1.0 - pb.size_bytes as f64 / json.size_bytes.max(1) as f64) * 100.0;
+    let size_reduction_pct = (1.0 - pb.size_bytes as f64 / json.size_bytes.max(1) as f64) * 100.0;
     let decode_speedup = json_read_ms / pb_read_ms.max(f64::EPSILON);
     let write_speedup = json_write_ms / pb_write_ms.max(f64::EPSILON);
     let gate_pass = decode_speedup >= 3.0 || size_reduction_pct >= 40.0;
@@ -241,8 +238,7 @@ fn bench_index_json_vs_pb_synthetic() {
     assert!(
         summary.gate_pass,
         "benchmark gate failed: decode speedup {:.2}x, size reduction {:.1}%",
-        summary.decode_speedup,
-        summary.size_reduction_pct
+        summary.decode_speedup, summary.size_reduction_pct
     );
 }
 
@@ -264,9 +260,8 @@ fn bench_large_cache_from_env() {
         .and_then(|e| e.to_str())
         .unwrap_or("");
 
-    let sibling = |suffix: &str| {
-        cache_path.with_extension(suffix.strip_prefix('.').unwrap_or(suffix))
-    };
+    let sibling =
+        |suffix: &str| cache_path.with_extension(suffix.strip_prefix('.').unwrap_or(suffix));
 
     match ext {
         "pb" => {
@@ -290,7 +285,11 @@ fn bench_large_cache_from_env() {
                 let size_reduction =
                     (1.0 - bytes.len() as f64 / json_bytes.len().max(1) as f64) * 100.0;
                 let decode_speedup = json_read_ms / pb_read_ms.max(f64::EPSILON);
-                println!("JSON sibling size: {} ({})", json_bytes.len(), format_bytes(json_bytes.len()));
+                println!(
+                    "JSON sibling size: {} ({})",
+                    json_bytes.len(),
+                    format_bytes(json_bytes.len())
+                );
                 println!("JSON read: {json_read_ms:.2} ms/iter");
                 println!("size reduction (on disk): {size_reduction:.1}%");
                 println!("decode speedup: {decode_speedup:.2}x");
@@ -316,7 +315,11 @@ fn bench_large_cache_from_env() {
                 let size_reduction =
                     (1.0 - pb_bytes.len() as f64 / bytes.len().max(1) as f64) * 100.0;
                 let decode_speedup = json_read_ms / pb_read_ms.max(f64::EPSILON);
-                println!("PB sibling size: {} ({})", pb_bytes.len(), format_bytes(pb_bytes.len()));
+                println!(
+                    "PB sibling size: {} ({})",
+                    pb_bytes.len(),
+                    format_bytes(pb_bytes.len())
+                );
                 println!("PB read: {pb_read_ms:.2} ms/iter");
                 println!("size reduction (on disk): {size_reduction:.1}%");
                 println!("decode speedup: {decode_speedup:.2}x");

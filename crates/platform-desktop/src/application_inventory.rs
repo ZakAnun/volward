@@ -7,9 +7,8 @@ use std::path::{Path, PathBuf};
 
 use volward_core::capability_registry::CapabilityProgressSink;
 use volward_core::{
-    allocated_file_size,
-    group_items_by_direct_child, AnalysisConfidence, AnalysisItem, AnalysisOptions,
-    AnalysisPreview, AnalysisSummary, Capability, CapabilityAnalysisError,
+    allocated_file_size, group_items_by_direct_child, AnalysisConfidence, AnalysisItem,
+    AnalysisOptions, AnalysisPreview, AnalysisSummary, Capability, CapabilityAnalysisError,
     CapabilityAnalysisResult, CapabilityAnalyzer, CapabilityLevel, DeletionPlan, Recommendation,
     SnapshotIndex, CAPABILITY_SCHEMA_VERSION,
 };
@@ -123,7 +122,11 @@ impl ApplicationInventory {
 
     /// Resolves the owned data paths for an app candidate, with conservative
     /// confidence: support/container dirs are medium, unknown matches are low.
-    pub fn owned_paths_for(&self, app_name: &str, bundle_id: Option<&str>) -> Vec<(String, String)> {
+    pub fn owned_paths_for(
+        &self,
+        app_name: &str,
+        bundle_id: Option<&str>,
+    ) -> Vec<(String, String)> {
         let mut owned = Vec::new();
         let mut seen = HashSet::new();
         for root in &self.support_roots {
@@ -232,9 +235,9 @@ impl CapabilityAnalyzer for ApplicationAnalyzer {
                     locatable: true,
                 }),
             });
-            for (path, confidence) in
-                self.inventory
-                    .owned_paths_for(&candidate.app_name, candidate.bundle_id.as_deref())
+            for (path, confidence) in self
+                .inventory
+                .owned_paths_for(&candidate.app_name, candidate.bundle_id.as_deref())
             {
                 let size_bytes = dir_size(&PathBuf::from(&path));
                 target_paths.push(path.clone());
@@ -312,7 +315,10 @@ impl CapabilityAnalyzer for ApplicationAnalyzer {
 
 fn dir_size(path: &Path) -> u64 {
     if path.is_file() {
-        return path.metadata().map(|m| allocated_file_size(&m)).unwrap_or(0);
+        return path
+            .metadata()
+            .map(|m| allocated_file_size(&m))
+            .unwrap_or(0);
     }
     let mut total = 0u64;
     if let Ok(entries) = std::fs::read_dir(path) {
@@ -339,7 +345,10 @@ fn file_name(path: &str) -> String {
 fn platform_layout(home: Option<&Path>) -> (Vec<PathBuf>, Vec<PathBuf>, CapabilityLevel) {
     #[cfg(target_os = "macos")]
     {
-        let mut app_roots = vec![PathBuf::from("/Applications"), PathBuf::from("/System/Applications")];
+        let mut app_roots = vec![
+            PathBuf::from("/Applications"),
+            PathBuf::from("/System/Applications"),
+        ];
         if let Some(home) = home {
             app_roots.push(home.join("Applications"));
         }
@@ -352,7 +361,10 @@ fn platform_layout(home: Option<&Path>) -> (Vec<PathBuf>, Vec<PathBuf>, Capabili
     }
     #[cfg(target_os = "windows")]
     {
-        let mut app_roots = vec![PathBuf::from("C:\\Program Files"), PathBuf::from("C:\\Program Files (x86)")];
+        let mut app_roots = vec![
+            PathBuf::from("C:\\Program Files"),
+            PathBuf::from("C:\\Program Files (x86)"),
+        ];
         if let Some(home) = home {
             app_roots.push(home.join("AppData").join("Local").join("Programs"));
         }
@@ -365,7 +377,10 @@ fn platform_layout(home: Option<&Path>) -> (Vec<PathBuf>, Vec<PathBuf>, Capabili
     }
     #[cfg(target_os = "linux")]
     {
-        let mut app_roots = vec![PathBuf::from("/usr/share/applications"), PathBuf::from("/usr/local/share/applications")];
+        let mut app_roots = vec![
+            PathBuf::from("/usr/share/applications"),
+            PathBuf::from("/usr/local/share/applications"),
+        ];
         if let Some(home) = home {
             app_roots.push(home.join(".local").join("share").join("applications"));
         }
@@ -405,73 +420,77 @@ fn platform_kind() -> PlatformKind {
 fn discovered_apps(root: &Path, kind: PlatformKind) -> Option<Vec<ApplicationCandidate>> {
     match kind {
         PlatformKind::Macos => {
-        let mut apps = Vec::new();
-        let entries = std::fs::read_dir(root).ok()?;
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.extension().map(|ext| ext == "app").unwrap_or(false) && path.is_dir() {
-                let app_name = path
-                    .file_stem()
-                    .map(|s| s.to_string_lossy().to_string())
-                    .unwrap_or_default();
-                let bundle_id = read_bundle_identifier(&path);
-                let system_app = root.to_string_lossy().starts_with("/System");
-                apps.push(ApplicationCandidate {
-                    app_name,
-                    app_path: path.to_string_lossy().to_string(),
-                    bundle_id,
-                    owned_paths: vec![],
-                    confidence: "high".to_string(),
-                    system_app,
-                    uninstall_hint: Some(format!("open -R {}", path.to_string_lossy())),
-                });
+            let mut apps = Vec::new();
+            let entries = std::fs::read_dir(root).ok()?;
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.extension().map(|ext| ext == "app").unwrap_or(false) && path.is_dir() {
+                    let app_name = path
+                        .file_stem()
+                        .map(|s| s.to_string_lossy().to_string())
+                        .unwrap_or_default();
+                    let bundle_id = read_bundle_identifier(&path);
+                    let system_app = root.to_string_lossy().starts_with("/System");
+                    apps.push(ApplicationCandidate {
+                        app_name,
+                        app_path: path.to_string_lossy().to_string(),
+                        bundle_id,
+                        owned_paths: vec![],
+                        confidence: "high".to_string(),
+                        system_app,
+                        uninstall_hint: Some(format!("open -R {}", path.to_string_lossy())),
+                    });
+                }
             }
-        }
-        Some(apps)
+            Some(apps)
         }
         PlatformKind::Windows => {
-        let mut apps = Vec::new();
-        let entries = std::fs::read_dir(root).ok()?;
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.is_dir() {
-                let app_name = path
-                    .file_name()
-                    .map(|s| s.to_string_lossy().to_string())
-                    .unwrap_or_default();
-                apps.push(ApplicationCandidate {
-                    app_name,
-                    app_path: path.to_string_lossy().to_string(),
-                    bundle_id: None,
-                    owned_paths: vec![],
-                    confidence: "medium".to_string(),
-                    system_app: false,
-                    uninstall_hint: Some("ms-settings:appsfeatures".to_string()),
-                });
-            }
-        }
-        Some(apps)
-        }
-        PlatformKind::Linux => {
-        let mut apps = Vec::new();
-        let entries = std::fs::read_dir(root).ok()?;
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.extension().map(|ext| ext == "desktop").unwrap_or(false) {
-                if let Some(name) = read_desktop_name(&path) {
+            let mut apps = Vec::new();
+            let entries = std::fs::read_dir(root).ok()?;
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    let app_name = path
+                        .file_name()
+                        .map(|s| s.to_string_lossy().to_string())
+                        .unwrap_or_default();
                     apps.push(ApplicationCandidate {
-                        app_name: name,
+                        app_name,
                         app_path: path.to_string_lossy().to_string(),
                         bundle_id: None,
                         owned_paths: vec![],
                         confidence: "medium".to_string(),
-                        system_app: root.to_string_lossy().starts_with("/usr"),
-                        uninstall_hint: Some(format!("xdg-open {}", path.to_string_lossy())),
+                        system_app: false,
+                        uninstall_hint: Some("ms-settings:appsfeatures".to_string()),
                     });
                 }
             }
+            Some(apps)
         }
-        Some(apps)
+        PlatformKind::Linux => {
+            let mut apps = Vec::new();
+            let entries = std::fs::read_dir(root).ok()?;
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path
+                    .extension()
+                    .map(|ext| ext == "desktop")
+                    .unwrap_or(false)
+                {
+                    if let Some(name) = read_desktop_name(&path) {
+                        apps.push(ApplicationCandidate {
+                            app_name: name,
+                            app_path: path.to_string_lossy().to_string(),
+                            bundle_id: None,
+                            owned_paths: vec![],
+                            confidence: "medium".to_string(),
+                            system_app: root.to_string_lossy().starts_with("/usr"),
+                            uninstall_hint: Some(format!("xdg-open {}", path.to_string_lossy())),
+                        });
+                    }
+                }
+            }
+            Some(apps)
         }
         PlatformKind::Unsupported => {
             let _ = root;
@@ -514,7 +533,11 @@ fn read_bundle_identifier(app_path: &Path) -> Option<String> {
     let rest = &content[start..];
     let value_start = rest.find("<string>")? + "<string>".len();
     let value_end = rest[value_start..].find("</string>")?;
-    Some(rest[value_start..value_start + value_end].trim().to_string())
+    Some(
+        rest[value_start..value_start + value_end]
+            .trim()
+            .to_string(),
+    )
 }
 
 /// Reads the `Name=` field from a Linux .desktop file.
@@ -561,10 +584,16 @@ mod tests {
         assert_eq!(candidate.app_name, "Example");
         assert_eq!(candidate.confidence, "high");
         assert!(!candidate.system_app);
-        assert!(candidate.uninstall_hint.as_deref().unwrap().starts_with("open -R"));
+        assert!(candidate
+            .uninstall_hint
+            .as_deref()
+            .unwrap()
+            .starts_with("open -R"));
         let owned = inventory.owned_paths_for("Example", Some("com.example.app"));
         assert!(
-            owned.iter().any(|(path, _)| path == &support_dir.to_string_lossy().to_string()),
+            owned
+                .iter()
+                .any(|(path, _)| path == &support_dir.to_string_lossy().to_string()),
             "support dir must be owned"
         );
     }
@@ -603,12 +632,8 @@ mod tests {
 
     #[test]
     fn unsupported_platform_falls_back_to_guided_only() {
-        let inventory = ApplicationInventory::with_roots(
-            vec![],
-            vec![],
-            None,
-            CapabilityLevel::GuidedOnly,
-        );
+        let inventory =
+            ApplicationInventory::with_roots(vec![], vec![], None, CapabilityLevel::GuidedOnly);
         assert_eq!(inventory.capability_level(), CapabilityLevel::GuidedOnly);
         assert!(inventory.scan().is_empty());
     }

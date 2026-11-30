@@ -63,8 +63,7 @@ fn bearer(headers: &HeaderMap) -> Result<&str, AppError> {
         .get(axum::http::header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
         .ok_or(AppError::Unauthorized)?;
-    auth.strip_prefix("Bearer ")
-        .ok_or(AppError::Unauthorized)
+    auth.strip_prefix("Bearer ").ok_or(AppError::Unauthorized)
 }
 
 pub fn auth_from_headers(state: &AppState, headers: &HeaderMap) -> Result<AuthUser, AppError> {

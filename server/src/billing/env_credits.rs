@@ -18,9 +18,9 @@ pub fn pack_price_id_column(paddle_env: &str) -> Result<&'static str, AppError> 
 
 pub fn pack_price_select_sql(paddle_env: &str) -> Result<&'static str, AppError> {
     match paddle_env {
-        "sandbox" => Ok(
-            "SELECT provider_product_id_sandbox FROM packs WHERE id = ? AND active = 1",
-        ),
+        "sandbox" => {
+            Ok("SELECT provider_product_id_sandbox FROM packs WHERE id = ? AND active = 1")
+        }
         "live" => Ok("SELECT provider_product_id_live FROM packs WHERE id = ? AND active = 1"),
         _ => Err(AppError::Internal("invalid_paddle_env".into())),
     }
@@ -87,8 +87,12 @@ mod tests {
     #[test]
     fn sql_helpers_match_env() {
         assert!(pack_price_select_sql("live").unwrap().contains("_live"));
-        assert!(user_credit_increment_sql("sandbox").unwrap().contains("credits_sandbox"));
-        assert!(user_credit_debit_sql("live").unwrap().contains("credits_live"));
+        assert!(user_credit_increment_sql("sandbox")
+            .unwrap()
+            .contains("credits_sandbox"));
+        assert!(user_credit_debit_sql("live")
+            .unwrap()
+            .contains("credits_live"));
     }
 
     #[test]

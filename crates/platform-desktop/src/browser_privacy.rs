@@ -4,14 +4,13 @@
 
 use std::path::{Path, PathBuf};
 
+use volward_core::capability_registry::CapabilityProgressSink;
 use volward_core::{
-    allocated_file_size,
-    group_items_by_direct_child, AnalysisConfidence, AnalysisItem, AnalysisOptions,
-    AnalysisPreview, AnalysisSummary, Capability, CapabilityAnalysisError,
+    allocated_file_size, group_items_by_direct_child, AnalysisConfidence, AnalysisItem,
+    AnalysisOptions, AnalysisPreview, AnalysisSummary, Capability, CapabilityAnalysisError,
     CapabilityAnalysisResult, CapabilityAnalyzer, CapabilityLevel, DeletionPlan, Recommendation,
     SnapshotIndex, CAPABILITY_SCHEMA_VERSION,
 };
-use volward_core::capability_registry::CapabilityProgressSink;
 
 pub const BROWSER_PRIVACY_ANALYZER_VERSION: &str = "browser_privacy-v1";
 
@@ -207,12 +206,7 @@ fn known_category_locations(browser: &str) -> Vec<(&'static str, &'static str, b
 }
 
 fn detect_running(root: &Path) -> bool {
-    let locks = [
-        "SingletonLock",
-        "parent.lock",
-        "SingletonCookie",
-        "lock",
-    ];
+    let locks = ["SingletonLock", "parent.lock", "SingletonCookie", "lock"];
     let search_roots = [root.to_path_buf(), root.join("User Data")];
     search_roots
         .iter()
@@ -221,7 +215,10 @@ fn detect_running(root: &Path) -> bool {
 
 fn dir_size(path: &Path) -> u64 {
     if path.is_file() {
-        return path.metadata().map(|m| allocated_file_size(&m)).unwrap_or(0);
+        return path
+            .metadata()
+            .map(|m| allocated_file_size(&m))
+            .unwrap_or(0);
     }
     let mut total = 0u64;
     if let Ok(entries) = std::fs::read_dir(path) {
@@ -429,7 +426,12 @@ mod tests {
 
         let root = temp.path().to_string_lossy().to_string();
         let result = BrowserPrivacyAnalyzer::new(inventory)
-            .analyze(&index(&root), &root, &AnalysisOptions::default(), &NoopProgressSink)
+            .analyze(
+                &index(&root),
+                &root,
+                &AnalysisOptions::default(),
+                &NoopProgressSink,
+            )
             .expect("browser analysis");
         assert_eq!(result.summary.item_count, 2);
         assert_eq!(result.deletion_plan.target_count, 1);
@@ -462,7 +464,12 @@ mod tests {
 
         let root = temp.path().to_string_lossy().to_string();
         let result = BrowserPrivacyAnalyzer::new(inventory)
-            .analyze(&index(&root), &root, &AnalysisOptions::default(), &NoopProgressSink)
+            .analyze(
+                &index(&root),
+                &root,
+                &AnalysisOptions::default(),
+                &NoopProgressSink,
+            )
             .expect("browser analysis");
         let mut ids: Vec<&str> = result
             .groups
@@ -481,8 +488,7 @@ mod tests {
 
     #[test]
     fn unsupported_platform_falls_back_to_guided_only() {
-        let inventory =
-            BrowserPrivacyInventory::with_roots(vec![], CapabilityLevel::GuidedOnly);
+        let inventory = BrowserPrivacyInventory::with_roots(vec![], CapabilityLevel::GuidedOnly);
         assert_eq!(inventory.capability_level(), CapabilityLevel::GuidedOnly);
         assert!(inventory.scan_categories().is_empty());
     }

@@ -52,10 +52,6 @@ pub async fn register(
             .await?;
     let linked_uid = user_id.and_then(|r| r.0);
     let linked = linked_uid.is_some();
-    let token = issue_token(
-        &state.config.jwt_secret,
-        id,
-        linked_uid.as_deref(),
-    )?;
+    let token = issue_token(&state.config.jwt_secret, id, linked_uid.as_deref())?;
     Ok(Json(RegisterResponse { token, linked }))
 }

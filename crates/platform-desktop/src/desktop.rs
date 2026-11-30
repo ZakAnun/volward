@@ -9,8 +9,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use jwalk::{DirEntry, Error, Parallelism, WalkDir};
-use volward_core::model::allocated_file_size;
 use volward_core::manifest::DirFingerprint;
+use volward_core::model::allocated_file_size;
 use volward_core::model::TrashEmptyReport;
 use volward_core::model::{
     CapabilityLevel, DeleteReport, PlatformCapabilities, RawFsEntry, ScanRoot, VolumeStats,
@@ -609,7 +609,11 @@ impl PlatformStorage for DesktopPlatform {
             out.push(RawFsEntry {
                 path: normalize_path_string(&entry_path.to_string_lossy()),
                 is_dir,
-                size_bytes: if is_dir { 0 } else { allocated_file_size(&metadata) },
+                size_bytes: if is_dir {
+                    0
+                } else {
+                    allocated_file_size(&metadata)
+                },
                 dir_fingerprint: None,
                 modified_at_ms: if is_dir {
                     None
@@ -1067,7 +1071,10 @@ mod tests {
             .find(|e| e.path.ends_with("top.txt"))
             .expect("top.txt listed");
         assert!(!file_entry.is_dir);
-        assert!(file_entry.size_bytes >= 5, "physical size underflows logical");
+        assert!(
+            file_entry.size_bytes >= 5,
+            "physical size underflows logical"
+        );
         #[cfg(unix)]
         assert_eq!(file_entry.size_bytes % 512, 0, "sizes are block-aligned");
         let dir_entry = entries

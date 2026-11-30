@@ -73,5 +73,4 @@ impl VolwardEngine {
     pub fn empty_trash(&self) -> Result<TrashEmptyReport, String> {
         DeleteOrchestrator::empty_trash(&*self.platform).map_err(|e| e.to_string())
     }
-
 }
