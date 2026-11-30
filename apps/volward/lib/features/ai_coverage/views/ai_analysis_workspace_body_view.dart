@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../ai/ai_analysis_activity_model.dart';
-import '../../../ai/ai_settings_store.dart';
-import '../../../ai/coverage_job_state.dart';
-import '../../../ai/coverage_pause_messages.dart';
-import '../../../ai/coverage_ui_helpers.dart';
+import '../presentation/ai_analysis_activity_model.dart';
+import '../../../infrastructure/ai/ai_settings_store.dart';
+import '../../../features/ai_coverage/domain/coverage_job_state.dart';
+import '../presentation/coverage_pause_messages.dart';
+import '../presentation/coverage_ui_helpers.dart';
 import '../../../l10n/l10n.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/apple_tokens.dart';

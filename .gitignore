@@ -65,3 +65,6 @@ docs/
 
 # Git worktrees (local)
 .worktrees/
+
+# Python architecture checker bytecode
+scripts/__pycache__/

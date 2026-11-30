@@ -1,9 +1,9 @@
-import '../../../ai/ai_coverage_coordinator.dart';
-import '../../../ai/ai_coverage_service.dart';
-import '../../../ai/ai_provider.dart';
-import '../../../ai/ai_settings_store.dart';
-import '../../../ai/coverage_job_state.dart';
-import '../../../ai/coverage_models.dart';
+import '../application/ai_coverage_coordinator.dart';
+import '../../../infrastructure/ai/ai_coverage_service.dart';
+import 'ai_provider.dart';
+import '../../../infrastructure/ai/ai_settings_store.dart';
+import '../../../features/ai_coverage/domain/coverage_job_state.dart';
+import '../domain/coverage_models.dart';
 
 abstract interface class WorkspaceAnalyticsPort {
   Future<void> track(String name, [Map<String, Object?>? props]);

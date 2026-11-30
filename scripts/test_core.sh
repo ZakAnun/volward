@@ -6,6 +6,7 @@ mode="${1:-all}"
 
 run_rust() {
   cd "$root_dir"
+  cargo test -p volward-core --test public_module_paths
   cargo test -p volward-core snapshot_catalog_round_trips_as_compact_json
   cargo test -p volward-core compact_index_roundtrips_and_accepts_older_format_versions
   cargo test -p volward-core full_scan_indexes_every_file_without_cap
@@ -32,10 +33,13 @@ run_dart_architecture() {
   dart "$root_dir/scripts/check_dart_dependencies.dart" \
     --root "$root_dir" \
     --accepted-cycles "$root_dir/scripts/architecture/accepted-dart-cycles.json" \
+    --accepted-cycle-edges "$root_dir/scripts/architecture/accepted-dart-cycle-edges.json" \
     --check
 }
 
 run_cargo_architecture() {
+  python3 "$root_dir/scripts/test_check_rust_modules.py"
+  python3 "$root_dir/scripts/check_rust_modules.py" --root "$root_dir"
   bash "$root_dir/scripts/test_check_cargo_dependencies.sh"
   python3 "$root_dir/scripts/check_cargo_dependencies.py" \
     --root "$root_dir"
@@ -63,6 +67,10 @@ run_flutter() {
     test/platform_ai_provider_test.dart
     test/byok_ai_provider_test.dart
     test/ai_settings_store_test.dart
+    test/core/session
+    test/features/browse
+    test/features/ai_coverage
+    test/ai_coverage
   )
   for test_file in "${tests[@]}"; do
     "${flutter_cmd[@]}" test "$test_file"

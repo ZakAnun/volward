@@ -278,11 +278,17 @@ async fn analyze_rejects_auth_and_validation_before_charging() {
     let ctx = test_ctx().await;
     let (status, body) = post_json(&ctx.app, "/v1/ai/analyze", "{}").await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
-    assert_eq!(body, json!({"error":"unauthorized", "message":"unauthorized"}));
+    assert_eq!(
+        body,
+        json!({"error":"unauthorized", "message":"unauthorized"})
+    );
     let token = register_and_link(&ctx, "validation-device", "validation@example.com", 1).await;
     let (status, body) = post_auth(&ctx.app, "/v1/ai/analyze", &token, "{}").await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
-    assert_eq!(body, json!({"error":"bad_request", "message":"candidates_empty"}));
+    assert_eq!(
+        body,
+        json!({"error":"bad_request", "message":"candidates_empty"})
+    );
     let row: (i64, i64) = sqlx::query_as("SELECT credits_sandbox, (SELECT COUNT(*) FROM transactions WHERE kind = 'usage') FROM users WHERE email = 'validation@example.com'").fetch_one(&ctx.pool).await.unwrap();
     assert_eq!(row, (1, 0));
 }
@@ -504,23 +510,20 @@ async fn live_analyze_debits_live_credits_only() {
         .fetch_one(&ctx.pool)
         .await
         .unwrap();
-    sqlx::query(
-        "UPDATE users SET credits_sandbox = 99, credits_live = 2 WHERE id = ?",
-    )
-    .bind(&uid.0)
-    .execute(&ctx.pool)
-    .await
-    .unwrap();
+    sqlx::query("UPDATE users SET credits_sandbox = 99, credits_live = 2 WHERE id = ?")
+        .bind(&uid.0)
+        .execute(&ctx.pool)
+        .await
+        .unwrap();
     let (status, body) = post_auth(&ctx.app, "/v1/ai/analyze", &token, ONE_CANDIDATE).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["credits_remaining"], 1);
-    let bal: (i64, i64) = sqlx::query_as(
-        "SELECT credits_sandbox, credits_live FROM users WHERE id = ?",
-    )
-    .bind(&uid.0)
-    .fetch_one(&ctx.pool)
-    .await
-    .unwrap();
+    let bal: (i64, i64) =
+        sqlx::query_as("SELECT credits_sandbox, credits_live FROM users WHERE id = ?")
+            .bind(&uid.0)
+            .fetch_one(&ctx.pool)
+            .await
+            .unwrap();
     assert_eq!(bal.0, 99);
     assert_eq!(bal.1, 1);
 }
@@ -582,12 +585,11 @@ async fn synthesize_conclusion_happy_path() {
     assert_eq!(status, StatusCode::OK);
     let text = body["text"].as_str().expect("text");
     assert!(!text.is_empty());
-    let credits: (i64,) =
-        sqlx::query_as("SELECT credits_sandbox FROM users WHERE email = ?")
-            .bind("usynth@example.com")
-            .fetch_one(&ctx.pool)
-            .await
-            .unwrap();
+    let credits: (i64,) = sqlx::query_as("SELECT credits_sandbox FROM users WHERE email = ?")
+        .bind("usynth@example.com")
+        .fetch_one(&ctx.pool)
+        .await
+        .unwrap();
     assert_eq!(credits.0, 4);
 }
 
@@ -611,13 +613,7 @@ async fn synthesize_conclusion_rejects_empty_directories() {
       },
       "directories": []
     }"#;
-    let (status, _) = post_auth(
-        &ctx.app,
-        "/v1/ai/synthesize-conclusion",
-        &token,
-        body,
-    )
-    .await;
+    let (status, _) = post_auth(&ctx.app, "/v1/ai/synthesize-conclusion", &token, body).await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
 }
 
@@ -636,12 +632,11 @@ async fn synthesize_conclusion_refunds_credit_when_upstream_fails() {
     )
     .await;
     assert_eq!(status, StatusCode::BAD_GATEWAY);
-    let credits: (i64,) =
-        sqlx::query_as("SELECT credits_sandbox FROM users WHERE email = ?")
-            .bind("usfail@example.com")
-            .fetch_one(&ctx.pool)
-            .await
-            .unwrap();
+    let credits: (i64,) = sqlx::query_as("SELECT credits_sandbox FROM users WHERE email = ?")
+        .bind("usfail@example.com")
+        .fetch_one(&ctx.pool)
+        .await
+        .unwrap();
     assert_eq!(credits.0, 5);
 }
 
@@ -654,12 +649,11 @@ async fn analyze_refunds_credit_when_upstream_fails() {
     let token = register_and_link(&ctx, "d-fail", "ufail@example.com", 5).await;
     let (status, _) = post_auth(&ctx.app, "/v1/ai/analyze", &token, ONE_CANDIDATE).await;
     assert_eq!(status, StatusCode::BAD_GATEWAY);
-    let credits: (i64,) =
-        sqlx::query_as("SELECT credits_sandbox FROM users WHERE email = ?")
-            .bind("ufail@example.com")
-            .fetch_one(&ctx.pool)
-            .await
-            .unwrap();
+    let credits: (i64,) = sqlx::query_as("SELECT credits_sandbox FROM users WHERE email = ?")
+        .bind("ufail@example.com")
+        .fetch_one(&ctx.pool)
+        .await
+        .unwrap();
     assert_eq!(credits.0, 5);
     let kinds: Vec<(String,)> = sqlx::query_as(
         "SELECT kind FROM transactions WHERE user_id = (SELECT id FROM users WHERE email = ?) ORDER BY kind",
@@ -760,13 +754,12 @@ async fn billing_webhook_idempotent_purchase() {
     let s2 = post_signed(&ctx.app, "/v1/billing/webhook", &body, &sig).await;
     assert_eq!(s1, StatusCode::OK);
     assert_eq!(s2, StatusCode::OK);
-    let bal: (i64, i64) = sqlx::query_as(
-        "SELECT credits_sandbox, credits_live FROM users WHERE email = ?",
-    )
-    .bind("bill@example.com")
-    .fetch_one(&ctx.pool)
-    .await
-    .unwrap();
+    let bal: (i64, i64) =
+        sqlx::query_as("SELECT credits_sandbox, credits_live FROM users WHERE email = ?")
+            .bind("bill@example.com")
+            .fetch_one(&ctx.pool)
+            .await
+            .unwrap();
     assert_eq!(bal.0, 220);
     assert_eq!(bal.1, 0);
     let kinds: Vec<(String,)> =
@@ -820,13 +813,12 @@ async fn billing_webhook_records_live_purchase_env() {
             .await
             .unwrap();
     assert_eq!(env.0.as_deref(), Some("live"));
-    let bal: (i64, i64) = sqlx::query_as(
-        "SELECT credits_sandbox, credits_live FROM users WHERE email = ?",
-    )
-    .bind("live-bill@example.com")
-    .fetch_one(&ctx.pool)
-    .await
-    .unwrap();
+    let bal: (i64, i64) =
+        sqlx::query_as("SELECT credits_sandbox, credits_live FROM users WHERE email = ?")
+            .bind("live-bill@example.com")
+            .fetch_one(&ctx.pool)
+            .await
+            .unwrap();
     assert_eq!(bal.0, 0);
     assert_eq!(bal.1, 220);
 }
@@ -858,12 +850,11 @@ async fn billing_webhook_rejects_forged_signature() {
     )
     .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
-    let credits: (i64,) =
-        sqlx::query_as("SELECT credits_sandbox FROM users WHERE email = ?")
-            .bind("forge@example.com")
-            .fetch_one(&ctx.pool)
-            .await
-            .unwrap();
+    let credits: (i64,) = sqlx::query_as("SELECT credits_sandbox FROM users WHERE email = ?")
+        .bind("forge@example.com")
+        .fetch_one(&ctx.pool)
+        .await
+        .unwrap();
     assert_eq!(credits.0, 0);
 }
 
@@ -1135,12 +1126,7 @@ async fn refresh_returns_token_for_linked_device() {
     assert_eq!(s, StatusCode::OK);
     assert_eq!(me["email"], "ref@example.com");
 
-    let (s2, body) = post_json(
-        &ctx.app,
-        "/v1/auth/refresh",
-        r#"{"device_uuid":"d-ref"}"#,
-    )
-    .await;
+    let (s2, body) = post_json(&ctx.app, "/v1/auth/refresh", r#"{"device_uuid":"d-ref"}"#).await;
     assert_eq!(s2, StatusCode::OK);
     assert!(body["token"].is_string());
     assert_eq!(body["credits"], 10);

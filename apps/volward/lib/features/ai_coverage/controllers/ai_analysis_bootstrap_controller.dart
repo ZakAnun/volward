@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
-import '../../../ai/ai_provider.dart';
-import '../../../ai/ai_settings_store.dart';
-import '../../../ai/ai_token_estimate.dart';
+import '../ports/ai_provider.dart';
+import '../../../infrastructure/ai/ai_settings_store.dart';
+import '../domain/ai_token_estimate.dart';
 import '../../../proto/ai_payload_pb_decoder.dart';
 import '../ai_analysis_workspace_config.dart';
 import '../views/ai_analysis_workspace_view_state.dart';

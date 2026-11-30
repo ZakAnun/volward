@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import '../../../ai/ai_provider.dart';
-import '../../../ai/ai_result_groups.dart';
+import '../ports/ai_provider.dart';
+import '../presentation/ai_result_groups.dart';
 import '../../../proto/ai_payload_pb_decoder.dart';
 import '../../../snapshot_cache.dart';
 

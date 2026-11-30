@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../ai/ai_provider.dart';
+import '../features/ai_coverage/ports/ai_provider.dart';
 import '../scan_tree.dart';
 import '../theme/apple_tokens.dart';
 import '../theme/volward_tokens.dart';

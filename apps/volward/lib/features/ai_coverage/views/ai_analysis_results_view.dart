@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../ai/ai_provider.dart';
+import '../ports/ai_provider.dart';
 import '../../../l10n/l10n.dart';
 import '../../../theme/apple_tokens.dart';
 import '../../../theme/volward_tokens.dart';
 import '../../../widgets/apple_widgets.dart';
-import '../../ai_coverage/ai_analysis_workspace_keys.dart';
+import '../ai_analysis_workspace_keys.dart';
 import 'ai_analysis_workspace_view_state.dart';
 
 /// Builds one review-queue item from a verdict, resolving selection, decision,

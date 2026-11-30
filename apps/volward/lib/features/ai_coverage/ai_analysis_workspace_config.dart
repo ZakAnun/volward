@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 
-import '../../ai/ai_analysis_gateway.dart';
-import '../../ai/ai_coverage_coordinator.dart';
-import '../../ai/coverage_job_state.dart';
+import '../../infrastructure/ai/ai_analysis_gateway.dart';
+import 'application/ai_coverage_coordinator.dart';
+import '../../features/ai_coverage/domain/coverage_job_state.dart';
 import 'ports/workspace_ports.dart';
 import 'views/ai_analysis_workspace_messages.dart';
 import 'views/ai_analysis_workspace_presenter.dart';

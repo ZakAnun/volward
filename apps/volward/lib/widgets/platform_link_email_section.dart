@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../ai/platform_auth_messages.dart';
-import '../ai/platform_auth_store.dart';
+import '../features/ai_coverage/presentation/platform_auth_messages.dart';
+import '../infrastructure/ai/platform_auth_store.dart';
 import '../analytics/analytics.dart';
 import '../analytics/analytics_events.dart';
 import '../l10n/generated/app_localizations.dart';

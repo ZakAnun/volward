@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../ai/ai_settings_store.dart';
-import '../../../ai/ai_token_estimate.dart';
-import '../../../ai/coverage_client_logic.dart';
-import '../../../ai/coverage_job_state.dart';
-import '../../../ai/coverage_ui_helpers.dart';
+import '../../../infrastructure/ai/ai_settings_store.dart';
+import '../domain/ai_token_estimate.dart';
+import '../application/coverage_client_logic.dart';
+import '../../../features/ai_coverage/domain/coverage_job_state.dart';
+import '../presentation/coverage_ui_helpers.dart';
 import '../../../l10n/l10n.dart';
 import '../../../theme/apple_tokens.dart';
 import '../../../theme/volward_tokens.dart';

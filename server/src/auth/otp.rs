@@ -22,11 +22,10 @@ pub fn generate_code() -> String {
 
 pub async fn create_and_store(pool: &SqlitePool, email: &str) -> Result<String, AppError> {
     let now = Utc::now().timestamp_millis();
-    let existing: Option<(i64,)> =
-        sqlx::query_as("SELECT created_at FROM otps WHERE email = ?")
-            .bind(email)
-            .fetch_optional(pool)
-            .await?;
+    let existing: Option<(i64,)> = sqlx::query_as("SELECT created_at FROM otps WHERE email = ?")
+        .bind(email)
+        .fetch_optional(pool)
+        .await?;
     if let Some((created_at,)) = existing {
         if now - created_at < RESEND_COOLDOWN_MS {
             return Err(AppError::TooManyRequests);

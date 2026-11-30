@@ -13,9 +13,7 @@ use std::path::Path;
 use prost::Message;
 use volward_core::manifest::{FileManifestStore, ManifestStore};
 use volward_core::model;
-use volward_core::{
-    DirectoryRecord, EntryRecord, SnapshotIndex, SnapshotIndexWire,
-};
+use volward_core::{DirectoryRecord, EntryRecord, SnapshotIndex, SnapshotIndexWire};
 
 pub use proto::SnapshotIndex as ProtoSnapshotIndex;
 
@@ -193,7 +191,11 @@ fn wire_from_proto(msg: proto::SnapshotIndex) -> Result<SnapshotIndexWire, Strin
                 incomplete_reason: s.incomplete_reason,
             })
             .unwrap_or_default(),
-        strings: msg.strings.into_iter().map(String::into_boxed_str).collect(),
+        strings: msg
+            .strings
+            .into_iter()
+            .map(String::into_boxed_str)
+            .collect(),
         root_id: msg.root_id,
         directories: msg
             .directories
@@ -256,8 +258,8 @@ pub fn encode_snapshot_index(index: &SnapshotIndex) -> Result<Vec<u8>, String> {
 }
 
 pub fn decode_snapshot_index(bytes: &[u8]) -> Result<SnapshotIndex, String> {
-    let msg = proto::SnapshotIndex::decode(bytes)
-        .map_err(|e| format!("error:decode pb index: {e}"))?;
+    let msg =
+        proto::SnapshotIndex::decode(bytes).map_err(|e| format!("error:decode pb index: {e}"))?;
     snapshot_index_from_proto(msg)
 }
 
@@ -287,8 +289,7 @@ static REGISTER_HOOKS: Once = Once::new();
 pub fn ensure_registered() {
     REGISTER_HOOKS.call_once(|| {
         volward_core::manifest::register_index_pb_writer(
-            write_snapshot_index_pb_atomic
-                as volward_core::manifest::IndexPbWriterFn,
+            write_snapshot_index_pb_atomic as volward_core::manifest::IndexPbWriterFn,
         );
         volward_core::manifest::register_index_pb_decoder(
             decode_snapshot_index as volward_core::manifest::IndexPbDecoderFn,
@@ -438,8 +439,8 @@ mod tests {
 
     #[test]
     fn migrate_json_index_cache_to_pb_updates_manifest_and_removes_json() {
-        use volward_core::manifest::{ScanManifest, SIZE_ACCOUNTING_VERSION};
         use std::collections::HashMap;
+        use volward_core::manifest::{ScanManifest, SIZE_ACCOUNTING_VERSION};
 
         ensure_registered();
         let tmp = tempfile::TempDir::new().expect("temp dir");
@@ -452,11 +453,7 @@ mod tests {
         let index = SnapshotIndex::from(&minimal_snapshot());
         let json_path = snapshots_dir.join("cache.json");
         let json_path_str = json_path.to_string_lossy().into_owned();
-        serde_json::to_writer(
-            std::fs::File::create(&json_path).unwrap(),
-            &index,
-        )
-        .unwrap();
+        serde_json::to_writer(std::fs::File::create(&json_path).unwrap(), &index).unwrap();
 
         let manifest_store = FileManifestStore::new(&manifests_dir);
         manifest_store
@@ -492,9 +489,7 @@ mod tests {
         std::fs::create_dir_all(&snapshots_dir).unwrap();
 
         let valid = snapshots_dir.join("abc.json");
-        assert!(is_volward_persisted_snapshot_json(
-            &valid.to_string_lossy()
-        ));
+        assert!(is_volward_persisted_snapshot_json(&valid.to_string_lossy()));
 
         let checkpoint = snapshots_dir.join("volward-checkpoint.json");
         assert!(!is_volward_persisted_snapshot_json(

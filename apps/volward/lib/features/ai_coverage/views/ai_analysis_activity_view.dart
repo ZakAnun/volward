@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../ai/ai_analysis_activity_l10n.dart';
-import '../../../ai/ai_analysis_activity_model.dart';
-import '../../../ai/ai_settings_store.dart';
+import '../presentation/ai_analysis_activity_l10n.dart';
+import '../presentation/ai_analysis_activity_model.dart';
+import '../../../infrastructure/ai/ai_settings_store.dart';
 import '../../../l10n/l10n.dart';
 import '../widgets/analysis_activity_view.dart';
 import 'ai_analysis_workspace_view_state.dart';

@@ -4,9 +4,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../ai/ai_analysis_gateway.dart';
-import '../ai/ai_coverage_coordinator.dart';
-import '../ai/coverage_desktop_notify.dart';
+import '../infrastructure/ai/ai_analysis_gateway.dart';
+import '../features/ai_coverage/application/ai_coverage_coordinator.dart';
+import '../infrastructure/ai/coverage_desktop_notify.dart';
 import '../infrastructure/ai/ai_workspace_ports.dart';
 import '../l10n/l10n.dart';
 import '../storage_home_summary.dart';

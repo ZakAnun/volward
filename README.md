@@ -90,7 +90,7 @@ Rust 侧还实现了大文件、重复文件、相似照片、清理候选、应
 | 语言 | 跟随系统 / 中文 / English |
 | 自动下载更新 | 控制是否在后台预拉更新包 |
 | AI | Off / Platform（`api.volwardapp.com`）/ BYOK |
-| 全量覆盖积分预算 | Platform 模式下单次 scan 的积分花费上限（默认 50，与账户余额无关） |
+| 全量覆盖积分预算 | Platform 模式下单次 scan 的积分花费上限（默认 100，与账户余额无关） |
 
 偏好写入缓存目录下的 `settings.json`（键 `ai_full_run_budget_credits` 等；AI 密钥走 secure storage）。
 
@@ -131,7 +131,7 @@ Rust 侧还实现了大文件、重复文件、相似照片、清理候选、应
 | **AI** | `volward-ai` + `server/`（`volward-platform-api` crate，可选部署） |
 | **官网** | `apps/website`（Astro） |
 
-Dart 通过 `VolwardNativeBridge` 调用 Rust；`VolwardSession` 统一编排扫描、restore、删除、AI。
+Dart 通过 `VolwardNativeBridge` 兼容入口调用 Rust，具体 FFI 实现位于 `infrastructure/bridge/`。`VolwardSession` 装配 scan、catalog、deletion、capability 与 engine owners，保留公开 API 和剩余 AI/native 协调；职责与兼容入口见 [ARCHITECTURE](ARCHITECTURE.md)。
 
 ### 环境要求
 
@@ -153,7 +153,7 @@ volward/
 ├── apps/volward/              # Flutter 桌面应用（见 apps/volward/README.md 模块表）
 ├── apps/website/              # 产品官网
 ├── crates/
-│   ├── volward-core/          # ScanOrchestrator、SnapshotIndex、分类、删除
+│   ├── volward-core/          # foundation/index/classification/scan/persistence/deletion/capabilities/ai 分域（保留公开路径）
 │   ├── volward-index-pb/      # index protobuf 编解码与原子写盘
 │   ├── volward-facade/        # VolwardEngine + C API
 │   ├── volward-ai/            # AI 协议与请求

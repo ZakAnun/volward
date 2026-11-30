@@ -346,7 +346,8 @@ pub fn encode_ai_analysis_result_pb(result: &AiAnalysisResult) -> Vec<u8> {
 pub fn decode_storage_snapshot_from_pb(bytes: &[u8]) -> Result<model::StorageSnapshot, String> {
     use prost::Message;
 
-    let pb = proto::StorageSnapshot::decode(bytes).map_err(|e| format!("decode pb snapshot: {e}"))?;
+    let pb =
+        proto::StorageSnapshot::decode(bytes).map_err(|e| format!("decode pb snapshot: {e}"))?;
     Ok(model::StorageSnapshot {
         snapshot_id: pb.snapshot_id,
         scanned_at_ms: pb.scanned_at_ms,
@@ -354,7 +355,11 @@ pub fn decode_storage_snapshot_from_pb(bytes: &[u8]) -> Result<model::StorageSna
         volume_total_bytes: pb.volume_total_bytes,
         volume_used_bytes: pb.volume_used_bytes,
         reclaimable_estimate_bytes: pb.reclaimable_estimate_bytes,
-        entries: pb.entries.into_iter().map(storage_entry_from_proto).collect(),
+        entries: pb
+            .entries
+            .into_iter()
+            .map(storage_entry_from_proto)
+            .collect(),
         tree: pb
             .tree
             .map(scan_tree_from_proto)
@@ -479,6 +484,9 @@ mod tests {
         assert_eq!(decoded.snapshot_id, original.snapshot_id);
         assert_eq!(decoded.entries.len(), original.entries.len());
         assert_eq!(decoded.tree.path, original.tree.path);
-        assert_eq!(decoded.tree.children[0].path, original.tree.children[0].path);
+        assert_eq!(
+            decoded.tree.children[0].path,
+            original.tree.children[0].path
+        );
     }
 }

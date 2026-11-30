@@ -1,0 +1,10 @@
+[
+  "analytics/analytics.dart -> analytics/aptabase_analytics.dart",
+  "analytics/analytics.dart -> analytics/noop_analytics.dart",
+  "analytics/aptabase_analytics.dart -> analytics/analytics.dart",
+  "analytics/noop_analytics.dart -> analytics/analytics.dart",
+  "l10n/generated/app_localizations.dart -> l10n/generated/app_localizations_en.dart",
+  "l10n/generated/app_localizations.dart -> l10n/generated/app_localizations_zh.dart",
+  "l10n/generated/app_localizations_en.dart -> l10n/generated/app_localizations.dart",
+  "l10n/generated/app_localizations_zh.dart -> l10n/generated/app_localizations.dart"
+]

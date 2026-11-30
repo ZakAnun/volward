@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'ai/ai_analysis_gateway.dart';
-import 'ai/ai_coverage_coordinator.dart';
+import 'infrastructure/ai/ai_analysis_gateway.dart';
+import 'features/ai_coverage/application/ai_coverage_coordinator.dart';
 import 'features/browse/controllers/directory_details_page_base_state.dart';
 import 'storage_overview_provider.dart';
 import 'theme/volward_theme_settings.dart';

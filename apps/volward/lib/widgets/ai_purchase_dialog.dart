@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../ai/paddle_checkout_url.dart';
-import '../ai/platform_ai_provider.dart';
-import '../ai/platform_auth_messages.dart';
-import '../ai/platform_auth_store.dart';
+import '../features/ai_coverage/domain/paddle_checkout_url.dart';
+import '../infrastructure/ai/platform_ai_provider.dart';
+import '../features/ai_coverage/presentation/platform_auth_messages.dart';
+import '../infrastructure/ai/platform_auth_store.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../l10n/l10n.dart';
 import '../theme/volward_tokens.dart';

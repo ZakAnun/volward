@@ -1,12 +1,12 @@
-import '../../../ai/ai_provider.dart';
-import '../../../ai/ai_settings_store.dart';
-import '../../../ai/ai_analysis_activity_model.dart';
-import '../../../ai/coverage_job_state.dart';
-import '../../../ai/coverage_models.dart';
-import '../../../ai/coverage_ui_helpers.dart';
-import '../../../ai/coverage_verdict_store.dart';
-import '../../../ai/ai_result_groups.dart';
-import '../../../ai/ai_result_overview.dart';
+import '../ports/ai_provider.dart';
+import '../../../infrastructure/ai/ai_settings_store.dart';
+import '../presentation/ai_analysis_activity_model.dart';
+import '../../../features/ai_coverage/domain/coverage_job_state.dart';
+import '../domain/coverage_models.dart';
+import '../presentation/coverage_ui_helpers.dart';
+import '../../../infrastructure/ai/coverage_verdict_store.dart';
+import '../presentation/ai_result_groups.dart';
+import '../presentation/ai_result_overview.dart';
 import '../models/ai_analysis_workspace_display_state.dart';
 
 /// Public result filters mirroring the workspace's filter segments.

@@ -59,11 +59,10 @@ async fn main() -> Result<()> {
                 bail!("credits must be positive");
             }
             let paddle_env = parse_paddle_env(env.trim())?;
-            let user: Option<(String,)> =
-                sqlx::query_as("SELECT id FROM users WHERE email = ?")
-                    .bind(email.trim().to_lowercase())
-                    .fetch_optional(&pool)
-                    .await?;
+            let user: Option<(String,)> = sqlx::query_as("SELECT id FROM users WHERE email = ?")
+                .bind(email.trim().to_lowercase())
+                .fetch_optional(&pool)
+                .await?;
             let Some((uid,)) = user else {
                 bail!("user not found");
             };
@@ -93,12 +92,11 @@ async fn main() -> Result<()> {
             .execute(&mut *conn)
             .await?;
             sqlx::query("COMMIT").execute(&mut *conn).await?;
-            let bal: (i64, i64) = sqlx::query_as(
-                "SELECT credits_sandbox, credits_live FROM users WHERE id = ?",
-            )
-            .bind(&uid)
-            .fetch_one(&pool)
-            .await?;
+            let bal: (i64, i64) =
+                sqlx::query_as("SELECT credits_sandbox, credits_live FROM users WHERE id = ?")
+                    .bind(&uid)
+                    .fetch_one(&pool)
+                    .await?;
             println!(
                 "granted {credits} ({paddle_env}) to {email}; credits_sandbox={} credits_live={}",
                 bal.0, bal.1

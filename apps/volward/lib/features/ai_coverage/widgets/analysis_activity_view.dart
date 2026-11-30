@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../ai/ai_analysis_activity_model.dart';
+import '../presentation/ai_analysis_activity_model.dart';
 import '../../../widgets/ai_analysis_activity_card.dart';
 
 class AnalysisActivityView extends StatelessWidget {

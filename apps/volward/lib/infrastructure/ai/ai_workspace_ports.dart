@@ -1,11 +1,11 @@
-import '../../ai/ai_candidates_materialized_cache.dart';
-import '../../ai/ai_coverage_coordinator.dart';
-import '../../ai/ai_coverage_service.dart';
-import '../../ai/ai_provider.dart';
-import '../../ai/ai_settings_store.dart';
-import '../../ai/coverage_job_state.dart';
-import '../../ai/coverage_models.dart';
-import '../../ai/platform_auth_store.dart';
+import 'ai_candidates_materialized_cache.dart';
+import '../../features/ai_coverage/application/ai_coverage_coordinator.dart';
+import 'ai_coverage_service.dart';
+import '../../features/ai_coverage/ports/ai_provider.dart';
+import 'ai_settings_store.dart';
+import '../../features/ai_coverage/domain/coverage_job_state.dart';
+import '../../features/ai_coverage/domain/coverage_models.dart';
+import 'platform_auth_store.dart';
 import '../../analytics/analytics.dart';
 import '../../features/ai_coverage/ports/workspace_ports.dart';
 

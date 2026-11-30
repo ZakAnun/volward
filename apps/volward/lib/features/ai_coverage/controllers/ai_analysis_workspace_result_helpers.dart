@@ -1,8 +1,8 @@
-import '../../../ai/ai_provider.dart';
-import '../../../ai/ai_result_groups.dart';
-import '../../../ai/ai_settings_store.dart';
-import '../../../ai/coverage_job_state.dart';
-import '../../../ai/coverage_verdict_store.dart';
+import '../ports/ai_provider.dart';
+import '../presentation/ai_result_groups.dart';
+import '../../../infrastructure/ai/ai_settings_store.dart';
+import '../../../features/ai_coverage/domain/coverage_job_state.dart';
+import '../../../infrastructure/ai/coverage_verdict_store.dart';
 import '../../../scan_tree.dart';
 import '../views/ai_analysis_workspace_view_state.dart';
 import 'ai_analysis_workspace_page_surface.dart';

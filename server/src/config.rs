@@ -19,9 +19,8 @@ pub struct Config {
 impl Config {
     pub fn from_env() -> Result<Self, String> {
         let paddle_api_key = optional("PADDLE_API_KEY");
-        let paddle_env = validate_paddle_env(
-            &env::var("PADDLE_ENV").unwrap_or_else(|_| "sandbox".into()),
-        )?;
+        let paddle_env =
+            validate_paddle_env(&env::var("PADDLE_ENV").unwrap_or_else(|_| "sandbox".into()))?;
         if let Some(ref key) = paddle_api_key {
             validate_paddle_key_env(key, &paddle_env)?;
         }

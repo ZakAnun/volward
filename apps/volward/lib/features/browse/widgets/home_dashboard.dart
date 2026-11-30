@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../../ai/ai_analysis_gateway.dart';
-import '../../../ai/ai_coverage_coordinator.dart';
+import '../../../infrastructure/ai/ai_analysis_gateway.dart';
+import '../../ai_coverage/application/ai_coverage_coordinator.dart';
 import '../../../storage_home_summary.dart';
 import '../../../storage_overview.dart';
 import '../../../updater/app_updater.dart';

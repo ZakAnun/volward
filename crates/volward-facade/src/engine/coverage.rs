@@ -55,9 +55,7 @@ impl VolwardEngine {
         }
 
         let flight = self.coverage_cache_build_flight(&snapshot_id, index_version);
-        let _flight_guard = flight
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        let _flight_guard = flight.lock().unwrap_or_else(|e| e.into_inner());
 
         if let Some(cache) = self.peek_unclassified_coverage_cache(&snapshot_id, index_version) {
             if cache_meets_depth(cache.as_ref(), depth) {
@@ -86,22 +84,18 @@ impl VolwardEngine {
         {
             (Arc::new(restored), false)
         } else {
-                (
-                    Arc::new(build_unclassified_coverage_cache(
-                        index,
-                        kb,
-                        protected_prefixes,
-                        &[],
-                    )),
-                    true,
-                )
-            };
+            (
+                Arc::new(build_unclassified_coverage_cache(
+                    index,
+                    kb,
+                    protected_prefixes,
+                    &[],
+                )),
+                true,
+            )
+        };
 
-        self.store_unclassified_coverage_cache(
-            &snapshot_id,
-            index_version,
-            built.clone(),
-        );
+        self.store_unclassified_coverage_cache(&snapshot_id, index_version, built.clone());
 
         if built_fresh && built.subtree_index_ready {
             self.persist_unclassified_coverage_cache(
@@ -229,13 +223,21 @@ impl VolwardEngine {
             if let Some(cache) = guard.as_ref() {
                 if cache.snapshot_id == index.snapshot_id && cache.index_version == index_version {
                     if let Some(ctx) = cache.base_ctx.as_ref() {
-                        return (cache.funnel_map.clone(), cache.classified.clone(), ctx.clone());
+                        return (
+                            cache.funnel_map.clone(),
+                            cache.classified.clone(),
+                            ctx.clone(),
+                        );
                     }
                     maps = Some((cache.funnel_map.clone(), cache.classified.clone()));
                 }
             }
         }
-        let ctx = Arc::new(CoverageFunnelContext::for_index(index, protected_prefixes, &[]));
+        let ctx = Arc::new(CoverageFunnelContext::for_index(
+            index,
+            protected_prefixes,
+            &[],
+        ));
         let Some((funnel_map, classified)) = maps else {
             return (
                 Arc::new(CoverageFunnelContextMap::new()),
@@ -252,5 +254,4 @@ impl VolwardEngine {
         }
         (funnel_map, classified, ctx)
     }
-
 }

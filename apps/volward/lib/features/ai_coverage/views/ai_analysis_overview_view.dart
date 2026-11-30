@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 
-import '../../../ai/ai_conclusion_synthesis.dart';
-import '../../../ai/ai_result_overview.dart';
-import '../../../ai/ai_result_groups.dart';
-import '../../../ai/coverage_ui_helpers.dart';
+import '../application/ai_conclusion_synthesis.dart';
+import '../presentation/ai_result_overview.dart';
+import '../presentation/ai_result_groups.dart';
+import '../presentation/coverage_ui_helpers.dart';
 import '../../../l10n/l10n.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/apple_tokens.dart';
 import '../../../theme/volward_tokens.dart';
 import '../../../widgets/apple_widgets.dart';
-import '../../ai_coverage/ai_analysis_workspace_keys.dart';
+import '../ai_analysis_workspace_keys.dart';
 import 'ai_analysis_workspace_view_state.dart';
 
 /// Renders the conclusions overview, directory summaries and optional

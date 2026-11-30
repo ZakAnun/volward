@@ -170,5 +170,4 @@ impl VolwardEngine {
     pub fn get_last_progress(&self) -> Option<ScanProgress> {
         self.last_progress.lock().ok().and_then(|g| g.clone())
     }
-
 }

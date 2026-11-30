@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../ai/ai_provider.dart';
+import '../ports/ai_provider.dart';
 import '../../../l10n/l10n.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../theme/apple_tokens.dart';

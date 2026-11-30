@@ -35,9 +35,7 @@ impl SynthesizeConclusionRequest {
         if self.schema_version != 2 {
             return Err(AppError::BadRequest("schema_version_must_be_2".into()));
         }
-        if self.analysis_session_id.is_empty()
-            || self.analysis_session_id.len() > MAX_SESSION_ID
-        {
+        if self.analysis_session_id.is_empty() || self.analysis_session_id.len() > MAX_SESSION_ID {
             return Err(AppError::BadRequest("invalid_analysis_session_id".into()));
         }
         if self.locale.is_empty() || self.locale.len() > MAX_LOCALE {

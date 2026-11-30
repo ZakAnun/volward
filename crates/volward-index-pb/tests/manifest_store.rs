@@ -1,8 +1,8 @@
 use volward_core::index::SnapshotIndex;
 use volward_core::manifest::FileSnapshotStore;
 use volward_core::model::{
-    CapabilityLevel, EntryCategory, RiskLevel, ScanStats, ScanTreeNode, SourceType,
-    StorageEntry, StorageSnapshot,
+    CapabilityLevel, EntryCategory, RiskLevel, ScanStats, ScanTreeNode, SourceType, StorageEntry,
+    StorageSnapshot,
 };
 use volward_index_pb::ensure_registered;
 
@@ -52,10 +52,7 @@ fn file_snapshot_store_pb_roundtrip() {
         .save_index(root, &index)
         .expect("index save should succeed");
     assert_eq!(saved_path, store.index_path_for_root(root));
-    assert_eq!(
-        saved_path.extension().and_then(|e| e.to_str()),
-        Some("pb")
-    );
+    assert_eq!(saved_path.extension().and_then(|e| e.to_str()), Some("pb"));
     assert!(!store.path_for_root(root).exists());
 
     let loaded = store.load_index(root).expect("index load should succeed");
