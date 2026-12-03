@@ -51,8 +51,8 @@ bash ../../scripts/test_core.sh flutter
 | `lib/features/ai_coverage/ports/workspace_ports.dart` | workspace 所需服务端口 |
 | `lib/infrastructure/ai/ai_workspace_ports.dart` | 旧 AI 服务到 workspace 端口的适配 |
 | `lib/features/ai_coverage/application/ai_coverage_coordinator.dart` | coverage 启动/恢复与 service 协调；通过注入的 application dependencies 执行环境副作用 |
-| `lib/features/ai_coverage/application/ai_coverage_job_controller.dart` | batch 循环、cursor、预算与 wave 守卫 |
-| `lib/infrastructure/ai/ai_settings_store.dart` | AI 配置与 provider 装配；积分预算默认 100，旧默认 20/50 读取迁移 |
+| `lib/features/ai_coverage/application/ai_coverage_job_controller.dart` | batch 循环、cursor 与 wave 守卫 |
+| `lib/infrastructure/ai/ai_settings_store.dart` | AI 配置与 provider 装配 |
 | `lib/bridge/native_bridge.dart` | 兼容 FFI facade；实现位于 `lib/infrastructure/bridge/` |
 | `lib/bridge/scan_worker.dart` | peek 与兼容扫描 Isolate；当前 Index 主扫描在 Rust worker 执行 |
 | `lib/snapshot_catalog.dart` | 旧 catalog 适配入口，使用注册的 legacy reader |
