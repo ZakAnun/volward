@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -50,6 +51,141 @@ void main() {
   void seedDeviceUuid([String uuid = 'dev-uuid']) {
     storage['volward_device_uuid'] = uuid;
   }
+
+  test('logout during rate-limited refresh cannot return old token', () async {
+    final auth = PlatformAuthStore.instance;
+    seedDeviceUuid();
+    await auth.debugSetUserToken('expired-token');
+    final entered = Completer<void>();
+    final response = Completer<http.Response>();
+    auth.configureForTest(
+      baseUrl: baseUrl,
+      client: MockClient((_) {
+        entered.complete();
+        return response.future;
+      }),
+    );
+    final pending = auth.ensureUserToken();
+    await entered.future;
+    await auth.clearUserToken();
+    response.complete(http.Response('{}', 429));
+    expect(await pending, isNull);
+  });
+
+  test('token read cannot return a superseded session', () async {
+    final auth = PlatformAuthStore.instance;
+    await auth.debugSetUserToken(validToken);
+    final pending = auth.ensureUserToken();
+    await auth.debugSetUserToken(null);
+    expect(await pending, isNull);
+  });
+
+  test(
+    'device initialization shares one registration through persistence',
+    () async {
+      seedDeviceUuid();
+      final entered = Completer<void>();
+      final response = Completer<http.Response>();
+      var requests = 0;
+      PlatformAuthStore.instance.configureForTest(
+        baseUrl: baseUrl,
+        client: MockClient((_) {
+          requests++;
+          if (!entered.isCompleted) entered.complete();
+          return response.future;
+        }),
+      );
+      final first = PlatformAuthStore.instance.ensureDeviceRegistered();
+      final second = PlatformAuthStore.instance.ensureDeviceRegistered();
+      await entered.future;
+      expect(identical(first, second), isTrue);
+      response.complete(http.Response(jsonEncode({'token': 'device'}), 200));
+      expect(await first, 'device');
+      expect(await second, 'device');
+      expect(requests, 1);
+    },
+  );
+
+  test(
+    'logout waits behind a blocked credential write then deletes it',
+    () async {
+      seedDeviceUuid();
+      final writing = Completer<void>();
+      final release = Completer<void>();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            final args = call.arguments as Map;
+            final key = args['key'] as String;
+            if (call.method == 'read') return storage[key];
+            if (call.method == 'write') {
+              if (key == 'volward_platform_token') {
+                writing.complete();
+                await release.future;
+              }
+              storage[key] = args['value'] as String;
+            }
+            if (call.method == 'delete') storage.remove(key);
+            return null;
+          });
+      PlatformAuthStore.instance.configureForTest(
+        baseUrl: baseUrl,
+        client: MockClient(
+          (_) async => http.Response(
+            jsonEncode({'token': validToken, 'email': 'old@example.com'}),
+            200,
+          ),
+        ),
+      );
+      final refresh = PlatformAuthStore.instance.refreshSession();
+      await writing.future;
+      final logout = PlatformAuthStore.instance.clearUserToken();
+      release.complete();
+      expect(await refresh, isNull);
+      await logout;
+      expect(await PlatformAuthStore.instance.userToken(), isNull);
+      expect(storage['volward_platform_token'], isNull);
+      expect(storage['volward_platform_email'], isNull);
+    },
+  );
+
+  test('logout fences an in-flight refresh response', () async {
+    seedDeviceUuid();
+    final entered = Completer<void>();
+    final response = Completer<http.Response>();
+    PlatformAuthStore.instance.configureForTest(
+      baseUrl: baseUrl,
+      client: MockClient((_) {
+        entered.complete();
+        return response.future;
+      }),
+    );
+    final pending = PlatformAuthStore.instance.refreshSession();
+    await entered.future;
+    await PlatformAuthStore.instance.clearUserToken();
+    response.complete(http.Response(jsonEncode({'token': validToken}), 200));
+    expect(await pending, isNull);
+    expect(await PlatformAuthStore.instance.userToken(), isNull);
+    expect(storage['volward_platform_token'], isNull);
+  });
+
+  test('old me 401 cannot clear a newer login', () async {
+    await PlatformAuthStore.instance.debugSetUserToken('old');
+    final entered = Completer<void>();
+    final response = Completer<http.Response>();
+    PlatformAuthStore.instance.configureForTest(
+      baseUrl: baseUrl,
+      client: MockClient((_) {
+        entered.complete();
+        return response.future;
+      }),
+    );
+    final pending = PlatformAuthStore.instance.currentUser();
+    await entered.future;
+    await PlatformAuthStore.instance.debugSetUserToken(validToken);
+    response.complete(http.Response('{}', 401));
+    expect(await pending, isNull);
+    expect(await PlatformAuthStore.instance.userToken(), validToken);
+  });
 
   test('refreshSession 200 stores token and returns user', () async {
     seedDeviceUuid();

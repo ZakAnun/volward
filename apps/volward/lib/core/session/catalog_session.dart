@@ -43,6 +43,8 @@ class CatalogSession extends ChangeNotifier
     : _snapshot = initialSnapshot;
 
   final CatalogSessionHost host;
+  bool _disposed = false;
+  int _epoch = 0;
   ScanSnapshotState? _snapshot;
   String? _currentDirectoryPath;
   int _snapshotVersion = 0;
@@ -132,6 +134,7 @@ class CatalogSession extends ChangeNotifier
       _directoryOverlays[ScanTreeBuilder.normalizeRoot(path)];
 
   void resetBrowseStateForRootChange() {
+    _epoch++;
     _currentDirectoryPath = null;
     _directoryOverlays.clear();
     _refreshingDirectoryPaths.clear();
@@ -204,6 +207,9 @@ class CatalogSession extends ChangeNotifier
 
   @override
   Future<void> refreshCurrentDirectory([String? path]) async {
+    if (_disposed) return;
+    final epoch = _epoch;
+    bool current() => !_disposed && epoch == _epoch;
     if (!host.catalogEngineReady && !host.catalogHasIndexApi) return;
     final targetPath = path ?? refreshTargetPath;
     final root = ScanTreeBuilder.normalizeRoot(
@@ -228,32 +234,37 @@ class CatalogSession extends ChangeNotifier
       if (!scopedRefresh) {
         final generation = host.catalogRootSwitchGeneration;
         while (host.catalogScanning &&
-            generation == host.catalogRootSwitchGeneration) {
+            generation == host.catalogRootSwitchGeneration &&
+            current()) {
           await Future<void>.delayed(const Duration(milliseconds: 50));
         }
-        if (generation != host.catalogRootSwitchGeneration) return;
+        if (!current() || generation != host.catalogRootSwitchGeneration) {
+          return;
+        }
         await host.runCatalogRootRefresh();
       } else {
         final refreshed = await host.peekScanForCatalog(target, force: true);
+        if (!current()) return;
         if (!refreshed) {
           _refreshErrors[target] =
               'The directory could not be refreshed. '
               'The previous results are still shown.';
         }
       }
-      host.invalidateCapabilityCacheForCatalog(_currentSnapshot?.snapshotId);
+      if (current()) {
+        host.invalidateCapabilityCacheForCatalog(_currentSnapshot?.snapshotId);
+      }
     } catch (e, st) {
+      if (!current()) return;
       _refreshErrors[target] = e.toString();
       host.setCatalogLastError('$e');
       debugPrint('CatalogSession.refreshCurrentDirectory failed: $e\n$st');
     } finally {
-      _refreshingDirectoryPaths.remove(target);
-      if (scopedRefresh) {
-        notifyListeners();
-        host.endCatalogNotificationBatch(notify: false);
-      } else {
+      if (current()) {
+        _refreshingDirectoryPaths.remove(target);
         notifyListeners();
       }
+      if (scopedRefresh) host.endCatalogNotificationBatch(notify: false);
     }
   }
 
@@ -399,11 +410,15 @@ class CatalogSession extends ChangeNotifier
   }
 
   void scheduleDirectoryRefreshAfterDelete(String path) {
+    if (_disposed) return;
+    final epoch = _epoch;
+    bool current() => !_disposed && epoch == _epoch;
     final normalizedPath = ScanTreeBuilder.normalizeRoot(path);
     _postDeleteRefreshPaths.add(normalizedPath);
     notifyListeners();
     unawaited(
       Future<void>.delayed(Duration.zero, () async {
+        if (!current()) return;
         try {
           final runner = directoryRefreshRunnerForTest;
           if (runner != null) {
@@ -412,16 +427,26 @@ class CatalogSession extends ChangeNotifier
             await refreshCurrentDirectory(path);
           }
         } catch (e, st) {
+          if (!current()) return;
           _refreshErrors[normalizedPath] = e.toString();
           debugPrint(
             'CatalogSession: post-delete directory refresh failed: $e\n$st',
           );
           notifyListeners();
         } finally {
-          _postDeleteRefreshPaths.remove(normalizedPath);
-          notifyListeners();
+          if (current()) {
+            _postDeleteRefreshPaths.remove(normalizedPath);
+            notifyListeners();
+          }
         }
       }),
     );
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _epoch++;
+    super.dispose();
   }
 }

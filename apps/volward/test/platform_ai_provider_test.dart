@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -51,6 +52,59 @@ void main() {
     storage.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
+  });
+
+  test('old quota 401 cannot invalidate a newer session', () async {
+    await PlatformAuthStore.instance.debugSetUserToken(staleToken);
+    final entered = Completer<void>();
+    final response = Completer<http.Response>();
+    final provider = PlatformAiProvider(
+      token: staleToken,
+      baseUrl: baseUrl,
+      client: MockClient((_) {
+        entered.complete();
+        return response.future;
+      }),
+    );
+    final pending = provider.queryQuota();
+    final assertion = expectLater(pending, throwsA(isA<StateError>()));
+    await entered.future;
+    await PlatformAuthStore.instance.debugSetUserToken(validToken);
+    response.complete(http.Response('{}', 401));
+    await assertion;
+    expect(await PlatformAuthStore.instance.userToken(), validToken);
+    provider.dispose();
+  });
+
+  test('successful retry cannot publish after session changes', () async {
+    final auth = PlatformAuthStore.instance;
+    await auth.debugSetUserToken(validToken);
+    storage['volward_device_uuid'] = 'device';
+    auth.configureForTest(
+      baseUrl: baseUrl,
+      client: MockClient(
+        (_) async => http.Response(jsonEncode({'token': validToken}), 200),
+      ),
+    );
+    final entered = Completer<void>();
+    final response = Completer<http.Response>();
+    var calls = 0;
+    final provider = PlatformAiProvider(
+      token: validToken,
+      baseUrl: baseUrl,
+      client: MockClient((_) async {
+        if (++calls == 1) return http.Response('{}', 401);
+        entered.complete();
+        return response.future;
+      }),
+    );
+    final pending = provider.queryQuota();
+    final check = expectLater(pending, throwsA(isA<StateError>()));
+    await entered.future;
+    await auth.debugSetUserToken(staleToken);
+    response.complete(http.Response('{"credits_remaining":7}', 200));
+    await check;
+    provider.dispose();
   });
 
   const minimalSynthesisRequest = AiConclusionSynthesisRequest(

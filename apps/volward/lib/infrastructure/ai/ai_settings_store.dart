@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../settings/settings_file.dart';
+import '../../settings/settings_repository.dart';
 import '../../features/ai_coverage/ports/ai_contract_api.dart';
 import '../../features/ai_coverage/ports/ai_provider.dart';
 import 'byok_ai_provider.dart';
@@ -62,20 +63,17 @@ class AiSettingsStore {
   Future<void> _byokUsageWriteTail = Future<void>.value();
 
   Future<Map<String, dynamic>> _readMap() async {
-    final file = _settingsFile();
-    if (!await file.exists()) return {};
     try {
-      final decoded = jsonDecode(await file.readAsString());
-      if (decoded is Map) return Map<String, dynamic>.from(decoded);
-    } catch (_) {}
-    return {};
+      return await SettingsRepository(_settingsFile()).read();
+    } catch (_) {
+      // Preserve the existing read defaults; updates remain strict so a
+      // malformed document is never overwritten with an empty preference map.
+      return {};
+    }
   }
 
-  Future<void> _writeMap(Map<String, dynamic> map) async {
-    final file = _settingsFile();
-    await file.parent.create(recursive: true);
-    await file.writeAsString(jsonEncode(map));
-  }
+  Future<void> _update(void Function(Map<String, dynamic>) change) =>
+      SettingsRepository(_settingsFile()).update(change);
 
   Future<AiMode> getMode() async {
     final raw = (await _readMap())[_kMode];
@@ -87,9 +85,9 @@ class AiSettingsStore {
   }
 
   Future<void> setMode(AiMode mode) async {
-    final map = await _readMap();
-    map[_kMode] = mode.name;
-    await _writeMap(map);
+    await _update((map) {
+      map[_kMode] = mode.name;
+    });
   }
 
   Future<bool> isPrivacyAccepted() async =>
@@ -97,19 +95,19 @@ class AiSettingsStore {
       kCurrentPrivacyVersion;
 
   Future<void> setPrivacyAccepted(bool value) async {
-    final map = await _readMap();
-    map[_kPrivacyVersion] = value ? kCurrentPrivacyVersion : 0;
-    map.remove('ai_privacy_accepted'); // drop the legacy bool
-    await _writeMap(map);
+    await _update((map) {
+      map[_kPrivacyVersion] = value ? kCurrentPrivacyVersion : 0;
+      map.remove('ai_privacy_accepted'); // drop the legacy bool
+    });
   }
 
   Future<String> getByokProvider() async =>
       (await _readMap())[_kProvider] as String? ?? 'deepseek';
 
   Future<void> setByokProvider(String provider) async {
-    final map = await _readMap();
-    map[_kProvider] = provider;
-    await _writeMap(map);
+    await _update((map) {
+      map[_kProvider] = provider;
+    });
   }
 
   Future<String?> getByokKey() => _secure.read(key: _kByokKeyName);
@@ -122,7 +120,9 @@ class AiSettingsStore {
     if (raw == legacyCoverageBudgetCredits ||
         raw == legacyCoverageBudgetCreditsV2) {
       map[_kCoverageBudgetCredits] = defaultCoverageBudgetCredits;
-      await _writeMap(map);
+      await _update((current) {
+        current[_kCoverageBudgetCredits] = defaultCoverageBudgetCredits;
+      });
       return defaultCoverageBudgetCredits;
     }
     return raw ?? defaultCoverageBudgetCredits;
@@ -134,7 +134,9 @@ class AiSettingsStore {
     final rawTokens = (map[_kCoverageBudgetTokens] as num?)?.toInt();
     if (rawTokens != null && rawTokens > 0 && rawTokens < 1000) {
       map[_kCoverageBudgetTokens] = defaultCoverageBudgetTokens;
-      await _writeMap(map);
+      await _update((current) {
+        current[_kCoverageBudgetTokens] = defaultCoverageBudgetTokens;
+      });
     }
     return (
       tokens: _coverageBudgetTokensFromMap(map),
@@ -160,33 +162,33 @@ class AiSettingsStore {
   }
 
   Future<void> setCoverageBudgetTokens(int tokens) async {
-    final map = await _readMap();
-    map[_kCoverageBudgetTokens] = tokens;
-    await _writeMap(map);
+    await _update((map) {
+      map[_kCoverageBudgetTokens] = tokens;
+    });
   }
 
   Future<void> setCoverageBudgetCredits(int credits) async {
-    final map = await _readMap();
-    map[_kCoverageBudgetCredits] = credits;
-    await _writeMap(map);
+    await _update((map) {
+      map[_kCoverageBudgetCredits] = credits;
+    });
   }
 
   Future<bool> conclusionNarrativeEnabled() async =>
       (await _readMap())[_kConclusionNarrativeEnabled] as bool? ?? false;
 
   Future<void> setConclusionNarrativeEnabled(bool value) async {
-    final map = await _readMap();
-    map[_kConclusionNarrativeEnabled] = value;
-    await _writeMap(map);
+    await _update((map) {
+      map[_kConclusionNarrativeEnabled] = value;
+    });
   }
 
   Future<bool> conclusionNarrativeAuto() async =>
       (await _readMap())[_kConclusionNarrativeAuto] as bool? ?? true;
 
   Future<void> setConclusionNarrativeAuto(bool value) async {
-    final map = await _readMap();
-    map[_kConclusionNarrativeAuto] = value;
-    await _writeMap(map);
+    await _update((map) {
+      map[_kConclusionNarrativeAuto] = value;
+    });
   }
 
   Future<int> resolveRunBudgetCredits({

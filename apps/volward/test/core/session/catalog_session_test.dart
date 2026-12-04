@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:volward/core/contracts/native_engine_ports.dart';
 import 'package:volward/core/session/catalog_session.dart';
@@ -8,6 +10,54 @@ import 'package:volward/scan_tree.dart';
 import 'package:volward/snapshot_query.dart';
 
 void main() {
+  test(
+    'post-delete refresh retires without notifying disposed catalog',
+    () async {
+      final entered = Completer<void>();
+      final release = Completer<void>();
+      final catalog = CatalogSession(host: _CatalogHost())
+        ..directoryRefreshRunnerForTest = (_) async {
+          entered.complete();
+          await release.future;
+          throw StateError('retired refresh');
+        };
+      catalog.scheduleDirectoryRefreshAfterDelete('/root/sub');
+      await entered.future;
+      catalog.dispose();
+      release.complete();
+      await pumpEventQueue();
+    },
+  );
+
+  test('pending refresh does not publish after disposal', () async {
+    final gate = Completer<bool>();
+    final host = _CatalogHost()..peekRunner = (_) => gate.future;
+    final catalog = CatalogSession(host: host);
+    final pending = catalog.refreshCurrentDirectory('/root/sub');
+    catalog.dispose();
+    gate.complete(false);
+    await pending;
+  });
+
+  test('old refresh cannot clear a new same-path operation', () async {
+    final old = Completer<bool>();
+    final fresh = Completer<bool>();
+    var calls = 0;
+    final host = _CatalogHost()
+      ..peekRunner = (_) => calls++ == 0 ? old.future : fresh.future;
+    final catalog = CatalogSession(host: host);
+    addTearDown(catalog.dispose);
+    final first = catalog.refreshCurrentDirectory('/root/sub');
+    catalog.resetBrowseStateForRootChange();
+    final second = catalog.refreshCurrentDirectory('/root/sub');
+    old.complete(false);
+    await first;
+    fresh.complete(true);
+    await catalog.refreshCurrentDirectory('/root/sub');
+    await second;
+    expect(calls, 2);
+  });
+
   test('catalog query and refresh stay owned by CatalogSession', () async {
     final snapshot = _snapshotWithFile('/root/a.txt');
     final host = _CatalogHost(snapshot: snapshot);
@@ -63,6 +113,7 @@ class _CatalogHost implements CatalogSessionHost {
   _CatalogHost({this.snapshot});
 
   final ScanSnapshotState? snapshot;
+  Future<bool> Function(String)? peekRunner;
   final List<String> peeks = [];
   final List<void> refreshBatches = [];
   final List<bool> endBatchNotifyValues = [];
@@ -95,7 +146,7 @@ class _CatalogHost implements CatalogSessionHost {
   @override
   Future<bool> peekScanForCatalog(String path, {bool force = false}) async {
     peeks.add(path);
-    return true;
+    return peekRunner == null ? true : await peekRunner!(path);
   }
 
   @override

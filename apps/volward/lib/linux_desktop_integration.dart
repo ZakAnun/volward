@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'settings/settings_repository.dart';
 import 'dart:io';
 
 /// Paths used when installing Linux XDG / Desktop launchers for Volward.
@@ -86,30 +86,16 @@ Future<String?> installLinuxDesktopIntegration({
 }
 
 Future<String?> _readLinuxDesktopExec(File settingsFile) async {
-  if (!await settingsFile.exists()) return null;
   try {
-    final decoded = jsonDecode(await settingsFile.readAsString());
-    if (decoded is! Map) return null;
-    final value = decoded[_settingsKey];
+    final map = await SettingsRepository(settingsFile).read();
+    final value = map[_settingsKey];
     return value is String ? value : null;
   } catch (_) {
     return null;
   }
 }
 
-Future<void> _mergeLinuxDesktopExec(File settingsFile, String execPath) async {
-  await settingsFile.parent.create(recursive: true);
-  Map<String, dynamic> existing = {};
-  if (await settingsFile.exists()) {
-    try {
-      final decoded = jsonDecode(await settingsFile.readAsString());
-      if (decoded is Map) {
-        existing = Map<String, dynamic>.from(decoded);
-      }
-    } catch (_) {
-      existing = {};
-    }
-  }
-  existing[_settingsKey] = execPath;
-  await settingsFile.writeAsString(jsonEncode(existing));
-}
+Future<void> _mergeLinuxDesktopExec(File settingsFile, String execPath) =>
+    SettingsRepository(settingsFile).update((map) {
+      map[_settingsKey] = execPath;
+    });

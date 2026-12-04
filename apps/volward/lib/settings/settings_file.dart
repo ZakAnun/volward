@@ -7,8 +7,8 @@ import '../snapshot_cache.dart';
 /// Theme settings own `theme_preference`, `locale_preference`, `accent_color`
 /// and `auto_download_updates`. AI settings own the AI mode, provider,
 /// privacy consent, Coverage budgets, and conclusion preferences. Linux desktop
-/// integration owns the desktop entry executable path. Each owner performs its
-/// own read/modify/write. BYOK usage has a separate file and lock, and
+/// integration owns the desktop entry executable path. All owners use SettingsRepository for serialized atomic
+/// read/modify/write transactions. BYOK usage has a separate file and lock, and
 /// credentials are stored separately.
 File sharedSettingsFile() =>
     File('${SnapshotCache.cacheDir().path}/settings.json');

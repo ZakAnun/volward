@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
 import 'dart:math';
@@ -46,7 +47,32 @@ class PlatformAuthStore {
     mOptions: MacOsOptions(useDataProtectionKeyChain: false),
   );
 
+  final http.Client _ownedClient = http.Client();
   http.Client? _client;
+  int _sessionEpoch = 0;
+  Future<void>? _storageTail;
+  Future<String>? _deviceRegistration;
+
+  Future<void> _commit(
+    int epoch,
+    Future<void> Function() action, {
+    bool force = false,
+  }) {
+    final previous = _storageTail;
+    Future<void> run() async {
+      if (previous != null) await previous;
+      if (force || epoch == _sessionEpoch) await action();
+    }
+
+    final result = run();
+    final tail = result.catchError((Object _) {});
+    _storageTail = tail;
+    tail.then((_) {
+      if (identical(_storageTail, tail)) _storageTail = null;
+    });
+    return result;
+  }
+
   String? _baseUrlOverride;
 
   @visibleForTesting
@@ -62,6 +88,7 @@ class PlatformAuthStore {
 
   @visibleForTesting
   Future<void> debugSetUserToken(String? token) async {
+    _sessionEpoch++;
     _debugTokenMode = true;
     debugUserToken = token;
   }
@@ -77,7 +104,7 @@ class PlatformAuthStore {
   /// Resolved platform API base URL (includes `/v1` suffix when configured).
   String get baseUrl => _base;
 
-  http.Client get _http => _client ?? http.Client();
+  http.Client get _http => _client ?? _ownedClient;
 
   /// Shared HTTP client for platform API calls (including billing).
   http.Client get httpClient => _http;
@@ -87,14 +114,42 @@ class PlatformAuthStore {
     return _secure.read(key: _kUserToken);
   }
 
-  Future<void> clearUserToken() async {
-    debugUserToken = null;
-    if (_debugTokenMode) return;
-    await _secure.delete(key: _kUserToken);
-    await _secure.delete(key: _kCachedEmail);
+  int get sessionEpoch => _sessionEpoch;
+
+  Future<void> clearUserTokenIfCurrent(int epoch) async {
+    if (epoch == _sessionEpoch) await clearUserToken();
   }
 
-  Future<String> ensureDeviceRegistered() async {
+  Future<void> clearUserToken() async {
+    final epoch = ++_sessionEpoch;
+    debugUserToken = null;
+    await _commit(epoch, () async {
+      await _secure.delete(key: _kUserToken);
+      await _secure.delete(key: _kCachedEmail);
+    }, force: true);
+  }
+
+  Future<String> ensureDeviceRegistered() {
+    final pending = _deviceRegistration;
+    if (pending != null) return pending;
+    final operation = _registerDevice();
+    _deviceRegistration = operation;
+    operation.then(
+      (_) {
+        if (identical(_deviceRegistration, operation)) {
+          _deviceRegistration = null;
+        }
+      },
+      onError: (Object _, StackTrace __) {
+        if (identical(_deviceRegistration, operation)) {
+          _deviceRegistration = null;
+        }
+      },
+    );
+    return operation;
+  }
+
+  Future<String> _registerDevice() async {
     var uuid = await _secure.read(key: _kDeviceUuid);
     if (uuid == null || uuid.isEmpty) {
       uuid = _newUuidV4();
@@ -169,6 +224,7 @@ class PlatformAuthStore {
   }
 
   Future<PlatformUser> verifyOtp(String email, String code) async {
+    final epoch = ++_sessionEpoch;
     final deviceToken = await ensureDeviceRegistered();
     final uuid = await _secure.read(key: _kDeviceUuid);
     final res = await _http
@@ -193,13 +249,17 @@ class PlatformAuthStore {
     if (token == null || token.isEmpty) {
       throw Exception('otp_verify_failed:missing_token');
     }
-    await _secure.write(key: _kUserToken, value: token);
-    debugUserToken = token;
-    await _secure.write(key: _kCachedEmail, value: email.trim());
+    await _commit(epoch, () async {
+      await _secure.write(key: _kUserToken, value: token);
+      await _secure.write(key: _kCachedEmail, value: email.trim());
+      if (epoch == _sessionEpoch) debugUserToken = token;
+    });
+    if (epoch != _sessionEpoch) throw StateError('session_changed');
     return PlatformUser.fromJson(body);
   }
 
   Future<PlatformUser?> refreshSession() async {
+    final epoch = _sessionEpoch;
     final uuid = await _secure.read(key: _kDeviceUuid);
     if (uuid == null || uuid.isEmpty) return null;
 
@@ -227,17 +287,22 @@ class PlatformAuthStore {
     if (token == null || token.isEmpty) {
       throw Exception('session_expired');
     }
-    await _secure.write(key: _kUserToken, value: token);
-    debugUserToken = token;
     final email = body['email'] as String? ?? '';
-    if (email.isNotEmpty) {
-      await _secure.write(key: _kCachedEmail, value: email);
-    }
+    await _commit(epoch, () async {
+      await _secure.write(key: _kUserToken, value: token);
+      if (email.isNotEmpty) {
+        await _secure.write(key: _kCachedEmail, value: email);
+      }
+      if (epoch == _sessionEpoch) debugUserToken = token;
+    });
+    if (epoch != _sessionEpoch) return null;
     return PlatformUser.fromJson(body);
   }
 
   Future<String?> ensureUserToken() async {
+    final epoch = _sessionEpoch;
     final existing = await userToken();
+    if (epoch != _sessionEpoch) return null;
     if (existing != null &&
         existing.isNotEmpty &&
         !isJwtExpiringSoon(existing)) {
@@ -245,9 +310,12 @@ class PlatformAuthStore {
     }
     try {
       final user = await refreshSession();
+      if (epoch != _sessionEpoch) return null;
       if (user == null) return existing;
-      return await userToken();
+      final refreshedToken = await userToken();
+      return epoch == _sessionEpoch ? refreshedToken : null;
     } on Exception catch (e) {
+      if (epoch != _sessionEpoch) return null;
       if (existing != null &&
           existing.isNotEmpty &&
           e.toString().contains('refresh_rate_limited')) {
@@ -281,6 +349,7 @@ class PlatformAuthStore {
   }
 
   Future<PlatformUser?> currentUser() async {
+    final epoch = _sessionEpoch;
     final token = await userToken();
     if (token == null || token.isEmpty) return null;
     final res = await _http
@@ -289,6 +358,7 @@ class PlatformAuthStore {
           headers: {'Authorization': 'Bearer $token'},
         )
         .timeout(const Duration(seconds: 30));
+    if (epoch != _sessionEpoch) return null;
     if (res.statusCode == 401) {
       await clearUserToken();
       return null;

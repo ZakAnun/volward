@@ -5,6 +5,18 @@ import 'package:volward/features/browse/controllers/directory_browse_controller.
 import 'package:volward/scan_tree.dart';
 
 void main() {
+  test('pending selection does not publish after disposal', () async {
+    final gate = Completer<void>();
+    final browse = DirectoryBrowseController.forTest(
+      selectionLoader: (_) => gate.future,
+    );
+    final pending = browse.selectDirectory('/late');
+    browse.dispose();
+    gate.complete();
+    await pending;
+    expect(browse.currentPath, isNull);
+  });
+
   test('directory selection keeps the newest visible children', () async {
     final oldGate = Completer<void>();
     final browse = DirectoryBrowseController.forTest(

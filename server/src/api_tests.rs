@@ -1190,3 +1190,59 @@ async fn refresh_429_within_cooldown() {
     assert_eq!(s2, StatusCode::TOO_MANY_REQUESTS);
     assert_eq!(body2["error"], "rate_limited");
 }
+
+struct FailingOtpMailer;
+#[async_trait]
+impl crate::auth::email::Mailer for FailingOtpMailer {
+    async fn send_otp(&self, _: &str, _: &str) -> Result<(), AppError> {
+        Err(AppError::BadGateway)
+    }
+}
+
+#[tokio::test]
+async fn otp_mail_failure_preserves_code_and_cooldown() {
+    let ctx = test_ctx().await;
+    let router = app(AppState::new(
+        ctx.pool.clone(),
+        crate::config::Config::for_test(String::new()),
+        Arc::new(FailingOtpMailer),
+        Arc::new(MockUpstream {
+            mode: MockMode::OkKeep,
+        }),
+    ));
+    let (_, reg) = post_json(
+        &router,
+        "/v1/device/register",
+        r#"{"device_uuid":"mail-failure","platform":"macos","app_version":"0.0.3"}"#,
+    )
+    .await;
+    let token = reg["token"].as_str().unwrap();
+    let (status, _) = post_auth(
+        &router,
+        "/v1/auth/request-otp",
+        token,
+        r#"{"email":"failed@example.com"}"#,
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_GATEWAY);
+    let row: (String, i64) =
+        sqlx::query_as("SELECT code_hash, created_at FROM otps WHERE email = 'failed@example.com'")
+            .fetch_one(&ctx.pool)
+            .await
+            .unwrap();
+    let (status, body) = post_auth(
+        &router,
+        "/v1/auth/request-otp",
+        token,
+        r#"{"email":"failed@example.com"}"#,
+    )
+    .await;
+    assert_eq!(status, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(body["error"], "rate_limited");
+    let after: (String, i64) =
+        sqlx::query_as("SELECT code_hash, created_at FROM otps WHERE email = 'failed@example.com'")
+            .fetch_one(&ctx.pool)
+            .await
+            .unwrap();
+    assert_eq!(row, after);
+}

@@ -34,13 +34,13 @@ class DeletionSession extends ChangeNotifier implements DeletionActions {
   final DeletionSessionHost host;
   final CatalogSession catalog;
 
-  bool _deleting = false;
+  int _activeOperations = 0;
   Map<String, dynamic>? _lastDeleteReport;
   int _ownerGeneration = 0;
   @visibleForTesting
   DeleteRunnerForTest? deleteRunnerForTest;
 
-  bool get deleting => _deleting;
+  bool get deleting => _activeOperations > 0;
   Map<String, dynamic>? get lastDeleteReport => _lastDeleteReport;
   @visibleForTesting
   int get ownerGenerationForTest => _ownerGeneration;
@@ -82,7 +82,7 @@ class DeletionSession extends ChangeNotifier implements DeletionActions {
     }
 
     final ownerGeneration = _ownerGeneration;
-    _deleting = true;
+    _activeOperations++;
     if (_isCurrentOwner(ownerGeneration)) {
       host.setDeletionLastError(null);
       notifyListeners();
@@ -105,13 +105,16 @@ class DeletionSession extends ChangeNotifier implements DeletionActions {
         throw StateError(report['error'].toString());
       }
       completedReport = report;
-      if (!dryRun) {
+      if (!dryRun && _isCurrentOwner(ownerGeneration)) {
         _lastDeleteReport = report;
         moveToTrashSucceeded = true;
         moveToTrashItemCount =
             (report['deleted_count'] as num?)?.toInt() ?? targets.length;
       }
-      if (!dryRun && rescanAfterDelete && deleteTargetDir != null) {
+      if (!dryRun &&
+          _isCurrentOwner(ownerGeneration) &&
+          rescanAfterDelete &&
+          deleteTargetDir != null) {
         catalog.applySuccessfulDeleteOverlay(
           deleteTargetDir,
           targets,
@@ -127,7 +130,7 @@ class DeletionSession extends ChangeNotifier implements DeletionActions {
       }
       rethrow;
     } finally {
-      _deleting = false;
+      _activeOperations--;
       _notifyIfCurrentOwner(ownerGeneration);
       if (!dryRun && _isCurrentOwner(ownerGeneration)) {
         host.trackMoveToTrash(
@@ -152,7 +155,7 @@ class DeletionSession extends ChangeNotifier implements DeletionActions {
     }
 
     final ownerGeneration = _ownerGeneration;
-    _deleting = true;
+    _activeOperations++;
     if (_isCurrentOwner(ownerGeneration)) {
       host.setDeletionLastError(null);
       notifyListeners();
@@ -164,7 +167,9 @@ class DeletionSession extends ChangeNotifier implements DeletionActions {
         throw StateError(report['error'].toString());
       }
       succeeded = true;
-      if (rescanAfterEmpty && host.deletionSnapshotId != null) {
+      if (_isCurrentOwner(ownerGeneration) &&
+          rescanAfterEmpty &&
+          host.deletionSnapshotId != null) {
         await catalog.refreshCurrentDirectory();
       }
       return report;
@@ -174,7 +179,7 @@ class DeletionSession extends ChangeNotifier implements DeletionActions {
       }
       rethrow;
     } finally {
-      _deleting = false;
+      _activeOperations--;
       _notifyIfCurrentOwner(ownerGeneration);
       if (_isCurrentOwner(ownerGeneration)) {
         host.trackEmptyTrash(success: succeeded);

@@ -47,6 +47,7 @@ class PlatformAiProvider implements AiProvider, TreeAiProvider {
   }
 
   void _abortClient() {
+    if (!_ownsClient) return;
     _clientClosed = true;
     try {
       _client.close();
@@ -56,7 +57,6 @@ class PlatformAiProvider implements AiProvider, TreeAiProvider {
   Future<String> _requireUserToken() async {
     final token = await PlatformAuthStore.instance.ensureUserToken();
     if (token == null || token.isEmpty) {
-      await PlatformAuthStore.instance.clearUserToken();
       throw Exception('session_expired');
     }
     return token;
@@ -65,8 +65,12 @@ class PlatformAiProvider implements AiProvider, TreeAiProvider {
   Future<http.Response> _authorizedRequest(
     Future<http.Response> Function(String token) makeRequest,
   ) async {
+    final auth = PlatformAuthStore.instance;
+    final epoch = auth.sessionEpoch;
     var token = await _requireUserToken();
+    if (epoch != auth.sessionEpoch) throw StateError('session_changed');
     var res = await makeRequest(token);
+    if (epoch != auth.sessionEpoch) throw StateError('session_changed');
     if (res.statusCode != 401) {
       return res;
     }
@@ -74,8 +78,9 @@ class PlatformAiProvider implements AiProvider, TreeAiProvider {
     String? newToken;
     try {
       final refreshed = await PlatformAuthStore.instance.refreshSession();
+      if (epoch != auth.sessionEpoch) throw StateError('session_changed');
       if (refreshed == null) {
-        await PlatformAuthStore.instance.clearUserToken();
+        await auth.clearUserTokenIfCurrent(epoch);
         throw Exception('session_expired');
       }
       newToken = await PlatformAuthStore.instance.userToken();
@@ -83,16 +88,18 @@ class PlatformAiProvider implements AiProvider, TreeAiProvider {
       if (e.toString().contains('refresh_rate_limited')) {
         rethrow;
       }
-      await PlatformAuthStore.instance.clearUserToken();
+      await auth.clearUserTokenIfCurrent(epoch);
       throw Exception('session_expired');
     }
     if (newToken == null || newToken.isEmpty) {
-      await PlatformAuthStore.instance.clearUserToken();
+      await auth.clearUserTokenIfCurrent(epoch);
       throw Exception('session_expired');
     }
+    if (epoch != auth.sessionEpoch) throw StateError('session_changed');
     res = await makeRequest(newToken);
+    if (epoch != auth.sessionEpoch) throw StateError('session_changed');
     if (res.statusCode == 401) {
-      await PlatformAuthStore.instance.clearUserToken();
+      await auth.clearUserTokenIfCurrent(epoch);
       throw Exception('session_expired');
     }
     return res;

@@ -26,6 +26,42 @@ void main() {
     expect(host.errors, [null]);
   });
 
+  test('overlapping deletes keep busy until every request completes', () async {
+    final catalog = CatalogSession(host: _CatalogHost());
+    final session = DeletionSession(host: _DeletionHost(), catalog: catalog);
+    addTearDown(session.dispose);
+    addTearDown(catalog.dispose);
+    final first = Completer<Map<String, dynamic>>();
+    final second = Completer<Map<String, dynamic>>();
+    var calls = 0;
+    session.deleteRunnerForTest = (_, _, _) =>
+        calls++ == 0 ? first.future : second.future;
+    final a = session.deleteEntries(['/root/a']);
+    final b = session.deleteEntries(['/root/b']);
+    first.complete({'deleted_count': 1});
+    await a;
+    expect(session.deleting, isTrue);
+    second.complete({'deleted_count': 1});
+    await b;
+    expect(session.deleting, isFalse);
+  });
+
+  test('detached completion cannot replace current report', () async {
+    final catalog = CatalogSession(host: _CatalogHost());
+    final session = DeletionSession(host: _DeletionHost(), catalog: catalog);
+    addTearDown(session.dispose);
+    addTearDown(catalog.dispose);
+    final old = Completer<Map<String, dynamic>>();
+    session.deleteRunnerForTest = (_, _, _) => old.future;
+    final pending = session.deleteEntries(['/root/a'], rescanAfterDelete: true);
+    session.detachOwner();
+    session.deleteRunnerForTest = (_, _, _) => {'deleted_count': 2};
+    await session.deleteEntries(['/root/b']);
+    old.complete({'deleted_count': 1});
+    await pending;
+    expect(session.lastDeleteReport?['deleted_count'], 2);
+  });
+
   test('empty trash contributes to the same owner state', () async {
     final catalog = CatalogSession(host: _CatalogHost());
     final host = _DeletionHost(engine: _DeletePort());

@@ -47,6 +47,28 @@ class _CountingSlowSource implements VersionSource {
   }
 }
 
+class _GatedSource implements VersionSource {
+  final entered = List.generate(3, (_) => Completer<void>());
+  final gates = List.generate(3, (_) => Completer<void>());
+  int calls = 0;
+  int active = 0;
+  int maxActive = 0;
+
+  @override
+  Future<ReleaseInfo> fetchLatest() async {
+    final index = calls++;
+    active++;
+    if (active > maxActive) maxActive = active;
+    entered[index].complete();
+    try {
+      await gates[index].future;
+      return _release();
+    } finally {
+      active--;
+    }
+  }
+}
+
 class _FakeDownloader implements Downloader {
   File? lastFile;
   Object? error;
@@ -159,6 +181,27 @@ AppUpdater buildUpdater({
 }
 
 void main() {
+  test('manual waiters recheck admission after waking', () async {
+    final source = _GatedSource();
+    final updater = buildUpdater(source: source);
+    final first = updater.check(userInitiated: false);
+    await source.entered[0].future;
+    final second = updater.check(userInitiated: true);
+    final third = updater.check(userInitiated: true);
+    source.gates[0].complete();
+    await source.entered[1].future;
+    await pumpEventQueue();
+    final callsWhileSecondBlocked = source.calls;
+    source.gates[1].complete();
+    await source.entered[2].future;
+    source.gates[2].complete();
+    await Future.wait([first, second, third]);
+    expect(callsWhileSecondBlocked, 2);
+    expect(source.maxActive, 1);
+    expect(source.calls, 3);
+    updater.dispose();
+  });
+
   test('check moves to available when remote newer', () async {
     final updater = buildUpdater();
     await updater.check(userInitiated: false);

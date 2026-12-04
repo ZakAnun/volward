@@ -131,6 +131,7 @@ class DirectoryBrowseController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _selectionGeneration++;
     columnNavTick.dispose();
     browseRevision.dispose();
     homeSummaryRevision.dispose();

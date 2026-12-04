@@ -96,7 +96,7 @@ class AppUpdater extends ChangeNotifier {
     // Background checks no-op while busy. A Settings "Check for updates" waits
     // for the in-flight op (e.g. prefetch), then performs a fresh check so the
     // user always gets a current answer.
-    if (_inFlight) {
+    while (_inFlight) {
       if (!userInitiated) return;
       await _inFlightDone?.future;
     }

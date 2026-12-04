@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../settings/settings_file.dart';
+import '../settings/settings_repository.dart';
 import 'volward_tokens.dart';
 
 enum VolwardThemePreference { system, light, dark }
@@ -143,19 +144,12 @@ class VolwardThemeSettings extends ChangeNotifier {
   Future<void> _persist() async {
     try {
       final file = settingsFileForTest ?? _settingsFile();
-      await file.parent.create(recursive: true);
-      Map<String, dynamic> existing = {};
-      if (await file.exists()) {
-        final decoded = jsonDecode(await file.readAsString());
-        if (decoded is Map) {
-          existing = Map<String, dynamic>.from(decoded);
-        }
-      }
-      existing['theme_preference'] = _preferenceIndex;
-      existing['locale_preference'] = _localePreferenceIndex;
-      existing['accent_color'] = _accentValue;
-      existing['auto_download_updates'] = _autoDownloadUpdates;
-      await file.writeAsString(jsonEncode(existing));
+      await SettingsRepository(file).update((existing) {
+        existing['theme_preference'] = _preferenceIndex;
+        existing['locale_preference'] = _localePreferenceIndex;
+        existing['accent_color'] = _accentValue;
+        existing['auto_download_updates'] = _autoDownloadUpdates;
+      });
     } catch (e, st) {
       debugPrint('VolwardThemeSettings: persist failed: $e\n$st');
       rethrow;
