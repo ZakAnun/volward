@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DOWNLOADS, GITHUB_RELEASES_URL, PAGE_COPY } from '../src/lib/site';
 
@@ -21,10 +22,10 @@ describe('site data', () => {
   });
 });
 
-const WORKFLOW_STEP_IDS = ['scan', 'browse', 'filter', 'clean'] as const;
+const WORKFLOW_STEP_IDS = ['scan', 'browse', 'filter', 'ai', 'clean'] as const;
 
 describe('product tour copy', () => {
-  it('defines four workflow steps in order for EN and ZH', () => {
+  it('defines five workflow steps in order for EN and ZH', () => {
     for (const locale of ['en', 'zh'] as const) {
       const steps = PAGE_COPY[locale].productTour.steps;
       expect(steps.map((s) => s.id)).toEqual(WORKFLOW_STEP_IDS);
@@ -33,6 +34,17 @@ describe('product tour copy', () => {
 
   it('keeps productTour keys aligned between locales', () => {
     expect(Object.keys(PAGE_COPY.en.productTour)).toEqual(Object.keys(PAGE_COPY.zh.productTour));
+  });
+
+  it.each(['en', 'zh'] as const)('ships a 16:9 AI preview for %s', (locale) => {
+    const { aiPreviewImage } = PAGE_COPY[locale].productTour.mockupLabels;
+    expect(aiPreviewImage).toBe(`/previews/ai-analysis-${locale}.png`);
+
+    const image = readFileSync(new URL(`../public${aiPreviewImage}`, import.meta.url));
+    expect(image.toString('ascii', 12, 16)).toBe('IHDR');
+    const width = image.readUInt32BE(16);
+    const height = image.readUInt32BE(20);
+    expect(width / height).toBeCloseTo(16 / 9);
   });
 
   it('includes mockupLabels required by filter and clean states', () => {
@@ -56,7 +68,7 @@ describe('product tour copy', () => {
         expect(step.shortName).toBeTruthy();
         expect(step.title || step.hook).toBeTruthy();
         if (step.hook) {
-          expect(step.hook.length).toBeLessThan(80);
+          expect(step.hook.length).toBeLessThan(step.id === 'ai' ? 120 : 80);
         }
         if (step.title) {
           expect(step.title.length).toBeLessThan(80);

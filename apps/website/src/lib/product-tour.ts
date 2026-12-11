@@ -54,13 +54,14 @@ export function fitTourMockup(root: HTMLElement): void {
   viewport.style.height = `${displayHeight}px`;
 }
 
-export const WORKFLOW_STEP_IDS: readonly WorkflowStepId[] = ['scan', 'browse', 'filter', 'clean'];
+export const WORKFLOW_STEP_IDS: readonly WorkflowStepId[] = ['scan', 'browse', 'filter', 'ai', 'clean'];
 
 const STEP_ORDER: Record<WorkflowStepId, number> = {
   scan: 0,
   browse: 1,
   filter: 2,
-  clean: 3,
+  ai: 3,
+  clean: 4,
 };
 
 export type StepPanelBounds = {

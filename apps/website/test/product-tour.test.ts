@@ -47,6 +47,16 @@ describe('resolveActiveStep', () => {
     expect(resolveActiveStep([])).toBe('scan');
   });
 
+  it('activates AI analysis between filtering and cleaning', () => {
+    expect(
+      resolveActiveStep([
+        { id: 'filter', ratio: 0.2 },
+        { id: 'clean', ratio: 0.7 },
+        { id: 'ai', ratio: 0.7 },
+      ]),
+    ).toBe('ai');
+  });
+
   it('breaks ties by workflow order', () => {
     expect(
       resolveActiveStep([

@@ -60,6 +60,18 @@ const { dashboard, labels, logoSrc } = Astro.props;
     </AppMockupShell>
   </div>
 
+  <div class="tour-mockup-state" data-mockup-state="ai">
+    <AppMockupShell variant="browse" class="tour-mockup-shell tour-ai-shell">
+      <img
+        class="tour-ai-capture"
+        src={labels.aiPreviewImage}
+        width="2560"
+        height="1440"
+        alt={labels.aiTitle}
+      />
+    </AppMockupShell>
+  </div>
+
   <div class="tour-mockup-state" data-mockup-state="clean">
     <AppMockupShell variant="home" class="tour-mockup-shell tour-mockup-shell--browse">
       <TourBrowseFrame
@@ -75,3 +87,20 @@ const { dashboard, labels, logoSrc } = Astro.props;
     </AppMockupShell>
   </div>
 </div>
+
+<style>
+  .tour-mockup-state :global(.tour-ai-shell) {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+  }
+
+  .tour-ai-capture {
+    display: block;
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    object-fit: contain;
+    border-radius: var(--tour-inner-radius);
+  }
+</style>

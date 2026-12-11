@@ -9,7 +9,7 @@ const { copy } = Astro.props;
 
 ---
 
-<section id="features" class="product-story section" data-product-tour data-active-step="scan">
+<section id="features" class="product-story section" data-product-tour data-active-step="scan" style={`--tour-step-count: ${copy.steps.length}`}>
   <div class="product-showcase" data-tour-showcase>
     <div class="product-showcase-track" aria-hidden="true">
       {copy.steps.map((step) => (

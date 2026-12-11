@@ -11,7 +11,7 @@ export type DownloadAsset = {
   hint: string;
 };
 
-export type WorkflowStepId = 'scan' | 'browse' | 'filter' | 'clean';
+export type WorkflowStepId = 'scan' | 'browse' | 'filter' | 'ai' | 'clean';
 
 export type WorkflowStepCopy = {
   id: WorkflowStepId;
@@ -22,6 +22,8 @@ export type WorkflowStepCopy = {
 };
 
 export type ProductTourMockupLabels = {
+  aiTitle: string;
+  aiPreviewImage: string;
   scanning: string;
   filterAll: string;
   moveToTrash: string;
@@ -184,14 +186,23 @@ export const PAGE_COPY: Record<Locale, PageCopy> = {
           hook: 'Same browse view — switch Cache, Temp, Media, or System in the filter bar',
         },
         {
-          id: 'clean',
+          id: 'ai',
           index: '04',
+          shortName: 'AI Analysis',
+          title: 'AI Disk Analysis (optional)',
+          hook: 'Local rules first, online AI as needed. See what’s safe to remove, what needs review, and what to keep.',
+        },
+        {
+          id: 'clean',
+          index: '05',
           shortName: 'Clean',
           title: 'Move to Trash',
           hook: 'Select items in the column view, then confirm in the sticky bar',
         },
       ],
       mockupLabels: {
+        aiTitle: 'AI Disk Analysis',
+        aiPreviewImage: '/previews/ai-analysis-en.png',
         scanning: 'Scanning…',
         filterAll: 'All',
         moveToTrash: 'Move to Trash',
@@ -292,14 +303,23 @@ export const PAGE_COPY: Record<Locale, PageCopy> = {
           hook: '同一 Browse 视图，在筛选栏切换 Cache / Temp / Media / System',
         },
         {
-          id: 'clean',
+          id: 'ai',
           index: '04',
+          shortName: 'AI 分析',
+          title: 'AI 磁盘分析（可选）',
+          hook: '先用本地规则预判，仍不确定的项目可联网分析，查看哪些可安全移除、建议检查或应保留。',
+        },
+        {
+          id: 'clean',
+          index: '05',
           shortName: '清理',
           title: '移到废纸篓',
           hook: '在列视图中勾选项目，底部 StickyBar 确认后移到废纸篓',
         },
       ],
       mockupLabels: {
+        aiTitle: 'AI 磁盘分析',
+        aiPreviewImage: '/previews/ai-analysis-zh.png',
         scanning: '正在扫描…',
         filterAll: '全部',
         moveToTrash: '移到废纸篓',

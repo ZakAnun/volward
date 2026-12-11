@@ -494,7 +494,7 @@ body:has(.hero-landing) .header {
 .hero-teasers {
   flex: 0 0 auto;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--hero-teaser-count), minmax(0, 1fr));
   gap: 6px;
   width: min(640px, 100%);
   margin: 0 auto;
@@ -1366,7 +1366,6 @@ body:has(.hero-landing) .header {
 
 .product-story {
   --tour-sticky-top: 72px;
-  --tour-step-count: 4;
   /* Sticky viewport + mockup sizing (unchanged — one screen below header). */
   --tour-viewport-height: calc(100svh - var(--tour-sticky-top));
   /* Scroll distance per feature step (~66% viewport — shorter than full screen). */
@@ -1705,6 +1704,7 @@ body:has(.hero-landing) .header {
 [data-tour-mockup][data-active-step='scan'] [data-mockup-state='scan'],
 [data-tour-mockup][data-active-step='browse'] [data-mockup-state='browse'],
 [data-tour-mockup][data-active-step='filter'] [data-mockup-state='filter'],
+[data-tour-mockup][data-active-step='ai'] [data-mockup-state='ai'],
 [data-tour-mockup][data-active-step='clean'] [data-mockup-state='clean'] {
   opacity: 1;
   pointer-events: auto;
@@ -2784,7 +2784,6 @@ body:has(.hero-landing) .header {
 
 @media (max-width: 1079px) {
   .hero-teasers {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
     width: min(520px, 100%);
   }
 
@@ -2876,7 +2875,6 @@ body:has(.hero-landing) .header {
   }
 
   .hero-teasers {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;
   }
 

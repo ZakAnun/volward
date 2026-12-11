@@ -1,6 +1,6 @@
 ---
 import DownloadPanel from './DownloadPanel.astro';
-import type { DownloadAsset, WorkflowStepCopy } from '../lib/site';
+import type { DownloadAsset, WorkflowStepCopy, WorkflowStepId } from '../lib/site';
 
 interface Props {
   eyebrow: string;
@@ -26,10 +26,11 @@ const {
   downloadPlatformAriaLabel,
 } = Astro.props;
 
-const stepIcons: Record<string, string> = {
+const stepIcons: Record<WorkflowStepId, string> = {
   scan: '◎',
   browse: '▤',
   filter: '◑',
+  ai: '✦',
   clean: '⌫',
 };
 ---
@@ -68,7 +69,7 @@ const stepIcons: Record<string, string> = {
     </div>
   </div>
 
-  <nav class="hero-teasers shell" aria-label={scrollHint}>
+  <nav class="hero-teasers shell" aria-label={scrollHint} style={`--hero-teaser-count: ${featureTeasers.length}`}>
     {featureTeasers.map((step) => (
       <a href={`#tour-${step.id}`} class="hero-teaser" data-hero-tour-link={step.id}>
         <span class="hero-teaser-icon" aria-hidden="true">{stepIcons[step.id]}</span>
